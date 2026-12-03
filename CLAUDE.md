@@ -93,7 +93,7 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   "Add from a file or link" (PDF/Word/Excel/CSV/
   images/web page -> Claude extracts items, trusted as team-given). Browser uploads go straight to R2 with presigned PUTs
   (bucket needs a CORS rule). Website env also needs ANTHROPIC_API_KEY and R2 keys.
-- Website: Next.js in `web/` (Vercel, project root `web`), pages Dashboard / Posts / Knowledge bank / Activity. Login by email
+- Website: https://beesz-content-engine.vercel.app (deployed 3 Dec 2026). Next.js in `web/` (Vercel, project root `web`, auto-deploys on push to main), pages Dashboard / Posts / Knowledge bank / Activity. Login by email
   magic link (Supabase Auth) limited to `ALLOWED_EMAILS`; data read server-side with the service key. Local preview:
   `.claude/launch.json` "dashboard" with `AUTH_DISABLED=1` in `web/.env.local`.
 
