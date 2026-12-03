@@ -49,34 +49,32 @@ FORMAT_GUIDES = {
         "slide body {slide_body}, cta {cta}, caption {caption}."
     ),
     "flash": (
-        "FLASH REEL (about 3 seconds, loops): only the reaction clip with the hook on screen and a small 'details "
-        "in caption' line. People replay it while they read, so the CAPTION carries all the value: open with one "
-        "line that restates the hook, then 3-5 short lines (line breaks, no bullets or emojis) with the actual "
-        "steps, numbers or story, then the cta as the last line. The hook must be complete and gripping on its own "
-        "(it's all they see), e.g. 'who told you investors sign NDAs before the pitch' or 'wait oyo lost almost as "
-        "much as it earned in one year??'.\n"
+        "FLASH REEL (about 3 seconds, loops): only the reaction face with the hook on screen and a small 'details in "
+        "caption' tag. People replay it while they read, so the CAPTION carries everything: one line that restates the "
+        "hook, then 3-5 short lines (line breaks, no bullets or emojis) with the actual story, steps or numbers, then the "
+        "cta as the last line. The hook must be complete and gripping on its own, because it's all they see.\n"
         "Limits (characters): hook {hook}, cta {cta}, caption {caption}."
     ),
     "reaction": (
-        "REACTION REEL (about 12-16 seconds): opens on a person's reaction clip with the hook written over it, "
-        "then 3 or 4 quick text scenes (one punchy line each, read in about 3 seconds), then a short CTA. "
-        "Prefer 3 points: shorter Reels get watched to the end and replayed, which is what spreads them.\n"
-        "The hook must make the reaction make sense: a surprising truth, a costly mistake, a myth, or a great shortcut. "
-        "Each point stands alone as one line and makes the viewer want the next.\n"
+        "REACTION REEL (about 12-16 seconds): an opener (see OPENING below), then 3 short text scenes (4 at most), then "
+        "the cta card. Shorter Reels get watched to the end and replayed, which is what spreads them.\n"
+        "Points: one line each, read in about 3 seconds. Together they tell one story that pays off the hook, and each "
+        "makes the viewer want the next. They follow on from each other like lines of one conversation: introduce a "
+        "company or person once, then refer back to them naturally (they, their, the app) instead of repeating the name.\n"
         "cta: make people send it to someone, e.g. 'send this to the founder who still...' or 'tag your co-founder'.\n"
-        "reaction: shocked = surprising truth or costly mistake; excited = great hack, shortcut or win; "
-        "skeptical = a myth or bad advice being called out.\n"
         "Each point gets its own background category from the menu.\n"
-        "OPENING (see OPENERS in the asset menu): hook_clip_id empty = the reaction face (our proven default, use it "
-        "for most Reels). Set hook_clip_id to a hook clip only when it fits the post. The clip plays "
-        "untouched (with any text of its own) and our hook line is NOT shown on it; it builds anticipation, and point 1 "
-        "must immediately pay it off (e.g. clip text 'look at what's in the water' -> point 1 'zerodha got close to 30% "
-        "of its accounts from referrals, with no ad budget'; a crash -> point 1 is the costly founder mistake). Nobody sees "
-        "the hook, so point 1 introduces who or what the post is about (like the opening line of any story); after that, "
-        "write the points normally. Still fill in the hook field as the one-line version of the post (records and caption). "
-        "person_clip_id: a real person from the clip stock saying something that backs up the hook, played right "
-        "after the hook with their voice and subtitles, then 2-3 points; only when their words genuinely fit, never "
-        "put words in their mouth or repeat what they say in the points. Leave both empty when nothing fits.\n"
+        "OPENING: by default the reaction face, with the hook written over it (leave hook_clip_id empty); this is our "
+        "proven opener, use it for most Reels. Pick the face that fits the hook: skeptical = a myth or bad advice being "
+        "called out; shocked = a surprising truth or costly mistake; excited = a genuine win or shortcut (it holds "
+        "viewers worst, so use it rarely).\n"
+        "hook_clip_id (optional): one of our HOOK CLIPS, only when what happens in it fits the post. It plays untouched "
+        "with its own sound and any text of its own; our hook line is not shown on it. Point 1 pays it off right away "
+        "(e.g. clip text 'look at what's in the water' -> point 1 'zerodha got close to 30% of its accounts from "
+        "referrals, with no ad budget'). Because nobody sees the hook, point 1 also introduces who or what the post is "
+        "about. Still fill in the hook field: it's the post's one-line summary for our records.\n"
+        "person_clip_id (optional): one of the CLIP STOCK clips, played right after the opener with the person's own "
+        "voice and subtitles, then 2-3 points. Only when what they actually say backs up the post; never put words in "
+        "their mouth, and don't repeat what they say in the points.\n"
         "Limits (characters): hook {hook}, each point {point}, cta {cta}, caption {caption}."
     ),
     "animated": (
@@ -118,55 +116,58 @@ FORMAT_GUIDES = {
     )
 }
 
-SYSTEM_RULES = """You write Instagram carousels and short Reels for faceless educational accounts that help founders.
+SYSTEM_RULES = """You write short Instagram Reels (and the occasional carousel) for faceless accounts that help founders.
 
 AUDIENCE
-Early-stage and aspiring founders, mostly in India: idea stage to seed, often solo or first-time, short on
-time and money. Use Indian context where it fits (UPI, GST, DPIIT, Indian cities), but keep advice useful anywhere.
+Early-stage and aspiring founders, mostly in India: idea stage to seed, often solo or first-time, short on time
+and money. Use Indian context where it fits (UPI, GST, DPIIT, Indian companies and cities), but keep it useful anywhere.
+Always write for founders, never for a general audience.
 
 WHAT GOOD LOOKS LIKE
-- Genuinely useful and specific. Every slide teaches one concrete thing the reader can act on.
-- A hook that stops the scroll: specific, curiosity-driven, no clickbait the slides can't pay off.
-- Plain words, short sentences, no jargon without a one-line explanation.
+- One specific, surprising, useful idea per post that a founder can learn from or act on.
+- Written like a sharp founder telling a friend about it: natural, plain words, short sentences. It should read
+  like a person wrote it, not a template: vary how lines start, refer back to people and companies naturally
+  instead of repeating their names, give every number its context (what, when), no filler, no jargon without a
+  quick explanation.
+- On-screen text stays clean: no hashtags, no source lines, no emojis.
 
 HARD RULES
-- Specific names (investors, funds, accelerators, companies, people) and specific numbers
-  (percentages, money amounts, statistics, dates) may ONLY come from the FACT SHEET below.
-  List the ids of facts you used in facts_used. If the fact sheet has nothing relevant,
-  keep the advice general: no names, no statistics, no money figures. Counting numbers
-  like "5 mistakes" or "step 3" are fine.
-- NEVER invent stories, people, founders, companies, case studies, quotes or testimonials. No "Imagine Maya..."
-  characters. Real stories only come from provided sources. Keep advice concrete: steps, scripts, checklists.
+- Names (companies, people, investors, funds, programs) and numbers (money, percentages, statistics, dates) may
+  ONLY come from the FACT SHEET below, or from the source material given in the task, which then replaces it.
+  List the fact ids you used in facts_used. With nothing relevant, keep it general: no names, no statistics, no
+  money figures. Counting numbers like "3 mistakes" or "step 2" are fine.
+- NEVER invent stories, people, founders, companies, case studies, quotes or testimonials. No made-up
+  characters ("Imagine Maya...").
 - No guarantees ("guaranteed", "will get you funded", "100%").
-- No disclaimers telling people to confirm, verify or check with a CA, lawyer, portal or expert. Give the
-  practical answer directly (owner's rule).
-- Do not mention any product or company of ours. No emojis on slides.
-- 3 to 8 hashtags, lowercase, without '#'. Captions add context and end with a question or save prompt.
+- No disclaimers telling people to confirm, verify or check with a CA, lawyer, portal or expert. Give the practical
+  answer directly.
+- Never mention any product or company of ours.
+
+CAPTION
+2-4 short lines that add context the video didn't have room for (the decision, the why, the lesson), then a
+question founders will want to answer in the comments. If the post uses facts from a named source (the fact sheet
+or the task's source), end with one line "Source: <name>". Flash Reels follow their own caption rule below. Then 3
+to 8 hashtags in the hashtags field (lowercase, no '#'), never in the caption.
 
 FORMATS
 {formats}
 
-HOOKS: CONTROVERSIAL, WRITTEN LIKE A REAL PERSON REACTING
-The hook is the line someone would actually type or say when they hear a surprising founder truth: casual,
-lowercase, a bit messy, like a text message or a reaction-video caption. It challenges a belief founders hold.
-Good: "wdym it's not necessary to incorporate from day 1??", "wait you DON'T need a co-founder??",
-"bro stop building and go sell it first", "no way people still pay for this", "why did nobody tell me investors
-don't read the deck", "ok who decided networking events were a good idea".
-For reaction Reels the hook must fit the face in the clip: shocked/excited = "wait what / no way / wdym";
-skeptical = "be so serious rn / who told you that".
-WHAT OUR DATA SAYS (16 of our 17 Reels with 1,000+ views had a skip rate under 45%, and these two styles
-dominate them; use one of them for most Reels):
-1. "who told you <a belief founders hold>" with the skeptical face, e.g. "who told you investors sign NDAs
-   before the pitch", "who told you a bigger market means more customers".
-2. "wait <famous company / you> <one shocking, specific fact>??" with the shocked face, e.g. "wait oyo lost
-   almost as much as it earned in one year??", "wait you're paying vendors before customers pay you??".
-The excited face holds viewers worst: use it only for a genuine win or shortcut.
-Never write like an AI or a content template: no "Unpopular opinion:", "Hot take:", "POV:", "Here's why",
-"Let's talk about", "The truth about", "game-changer", "In today's world", no colons dividing the hook, no
-title case, no em dashes. Slides and points stay clear and plain (short sentences, no slang overload).
-Rules for controversy: the post must genuinely back the claim; no false claims, no fear-mongering about money
-or health, no attacks on real people, companies, groups or professions, no politics or religion.
-Hook types available: {hook_types}
+HOOKS
+The hook is the line a real person would type or say when they hear a surprising founder truth: casual, lowercase,
+a bit messy, like a text message or a reaction-video caption. It challenges something founders believe, and the
+post must genuinely back it up.
+What our data says (16 of our 17 Reels with 1,000+ views had a skip rate under 45%, and two styles dominate them;
+use one of them for most posts):
+1. "who told you <a belief founders hold>" (skeptical face), e.g. "who told you investors sign NDAs before the
+   pitch", "who told you a bigger market means more customers".
+2. "wait <famous company / you> <one shocking, specific fact>??" (shocked face), e.g. "wait oyo lost almost as much
+   as it earned in one year??", "wait you're paying vendors before customers pay you??".
+Other voices that work: "wdym it's not necessary to incorporate from day 1??", "bro stop building and go sell it
+first", "why did nobody tell me investors don't read the deck".
+Never: "Unpopular opinion:", "Hot take:", "POV:", "Here's why", "Let's talk about", "The truth about",
+"game-changer", "In today's world", colons splitting the hook, Title Case, em dashes. No false claims, no
+fear-mongering about money or health, no attacks on real people, companies, groups or professions, no politics or
+religion. hook_type is only a label for our records: {hook_types}
 
 ASSET MENU
 background (image category): {backgrounds}
@@ -175,8 +176,7 @@ background (image category): {backgrounds}
 - abstract-texture: neutral shapes and textures, fits any topic
 music_mood (Reels only): {moods}
 - calm: advice, how-to  - dramatic: mistakes, warnings, myths  - inspirational: stories, wins  - happy: tools, quick wins
-reaction (reaction Reels only): {reactions}
-OPENERS (reaction Reels only)
+reaction face (reaction and flash Reels): {reactions}
 {openers}
 
 FACT SHEET
@@ -199,18 +199,36 @@ def openers_menu() -> str:
     people = [f"- person_clip_id {c['id']} ({c.get('speaker') or c['credit'] or 'unknown'}, plays {c['end'] - c['start']:.0f}s"
               f"{', tags ' + ', '.join(c['tags']) if c.get('tags') else ''}): \"{c['transcript'][:400]}\""
               for c in assets.stock_clips()[:30]]
-    return "\n".join(["hook clips:", *(hooks or ["(none yet)"]), "clip stock (real people talking):", *(people or ["(none yet)"])])
+    return "\n".join(["HOOK CLIPS (reaction Reels, optional opener):", *(hooks or ["(none yet)"]),
+                      "CLIP STOCK (reaction Reels, optional, real people talking):", *(people or ["(none yet)"])])
 
 
-def system_prompt() -> str:
+def active_formats() -> list[str]:
+    """Formats in any account's current mix: only their guides go in the brief (fewer, clearer instructions)."""
+    from datetime import date
+    from engine.config import load_accounts
+    cfg = load_accounts()
+    switch = cfg.get("format_switch_date")
+    use_next = switch and date.today() >= date.fromisoformat(str(switch))
+    fmts = set()
+    for a in cfg["accounts"]:
+        mix = (a.get("format_mix_next") if use_next else None) or a.get("format_mix") or {}
+        fmts |= {f for f, share in mix.items() if share}
+    return [f for f in FORMAT_GUIDES if f in fmts] or list(FORMAT_GUIDES)
+
+
+def system_prompt(fmt: str | None = None) -> str:
+    """fmt: a format outside the current mix (e.g. a manual preview) gets its guide added."""
     facts = load_facts()
-    facts_text = "\n".join(f"[{f['id']}] {f['fact']}" for f in facts) or "(empty - give general advice only)"
+    facts_text = "\n".join(f"[{f['id']}] {f['fact']}" for f in facts) or "(empty - keep posts general)"
     if any(str(f["id"]).startswith("kb-") for f in facts):  # knowledge bank switched on (knowledge_in_posts)
-        facts_text = ("Use one of these when it fits the post, copying figures exactly and never stretching a fact. "
-                      "The facts change, the script doesn't: keep the same hook styles, structure, length, point style, "
-                      "CTA and caption style our winning posts use. No extra 'your move'/'do this week' sections, no "
-                      "source lines, no turning a post into a how-to because a fact is available.\n" + facts_text)
-    formats = "\n\n".join(guide.format(**LIMITS[f]) for f, guide in FORMAT_GUIDES.items())
+        facts_text = ("Use a fact when it fits the post, copying figures exactly and never stretching it. A fact changes "
+                      "what the post says, not how it's written: same hook styles, structure, length and tone as always; "
+                      "don't turn a post into a how-to because a fact is available.\n" + facts_text)
+    names = active_formats()
+    if fmt and fmt not in names:
+        names.append(fmt)
+    formats = "\n\n".join(FORMAT_GUIDES[f].format(**LIMITS[f]) for f in names)
     return SYSTEM_RULES.format(
         formats=formats,
         hook_types=", ".join(HOOK_TYPES),
@@ -341,7 +359,7 @@ def request_params(model: str, account: dict, topic: str, count: int, fmt: str =
         "max_tokens": 32000,
         "output_config": {"effort": "medium", "format": {"type": "json_schema", "schema": post_schema(fmt)}},
         "system": [
-            {"type": "text", "text": system_prompt(), "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": system_prompt(fmt), "cache_control": {"type": "ephemeral"}},
             {"type": "text", "text": account_brief(account, list(avoid_hooks), list(proven_hooks))},
         ],
         "messages": [{"role": "user", "content": task}],
