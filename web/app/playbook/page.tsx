@@ -57,22 +57,23 @@ export default async function PlaybookPage({ searchParams }: { searchParams: Pro
       ) : null}
 
       {current ? (
-        <form action={savePlaybook} className="analysis">
+        <form action={savePlaybook} style={{ display: "grid", gap: 16, maxWidth: 860, marginTop: 16 }}>
           {GROUPS.map((g) => (
             <section key={g.title} className="card">
               <h2>{g.title}</h2>
               {g.sections.map((s) => (
-                <div key={s.key}>
+                <div key={s.key} style={{ marginTop: 12 }}>
                   <label htmlFor={s.key}>{s.label}</label>
                   <p className="small muted" style={{ margin: "2px 0 6px" }}>{s.help}</p>
-                  <textarea id={s.key} name={`s:${s.key}`} defaultValue={asText(current, s)} rows={s.rows || 3} />
+                  <textarea id={s.key} name={`s:${s.key}`} defaultValue={asText(current, s)} rows={s.rows || 3}
+                    style={{ width: "100%" }} />
                 </div>
               ))}
             </section>
           ))}
           <div className="card">
             <label htmlFor="note">What changed and why (optional)</label>
-            <input id="note" name="note" placeholder="e.g. flash Reels get no saves, so the writer goes back to 3-point Reels" />
+            <input id="note" name="note" style={{ width: "100%" }} placeholder="e.g. flash Reels get no saves, so the writer goes back to 3-point Reels" />
             <div className="row small" style={{ marginTop: 10 }}><SubmitButton busy="Saving…">Save playbook</SubmitButton></div>
           </div>
         </form>
