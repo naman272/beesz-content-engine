@@ -142,8 +142,9 @@ def fit_format(account: dict, kind: str, fmt: str, ready: list[str]) -> str:
     allowed = KIND_FORMATS.get(kind)
     if allowed is None or fmt in allowed:
         return fmt
-    mix = {f: w for f, w in {**account["format_mix"], **(account.get("format_mix_next") or {})}.items()
-           if f in allowed and f in ready} or {"carousel": 1}
+    # the current mix only (merging in the old one let paused formats like carousels back in)
+    current = account.get("format_mix_next") or account["format_mix"]
+    mix = {f: w for f, w in current.items() if w and f in allowed and f in ready} or {allowed[0]: 1}
     return random.choices(list(mix), weights=list(mix.values()))[0]
 
 
