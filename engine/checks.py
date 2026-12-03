@@ -83,6 +83,11 @@ def check_post(post: dict, fmt: str = "carousel", recent_hooks: list[str] = (),
             from engine import assets
             if post.get("hook_clip_id") and not assets.hook_clip(post["hook_clip_id"]):
                 problems.append("hook_clip_id is not one of the hook clips in OPENERS (leave it empty for the face)")
+            elif post.get("hook_clip_id") and post["points"]:
+                first = post["points"][0]["text"].strip().lower()
+                if re.match(r"(they|it|this|that|he|she|their|its|his|her|the company|the founder)\b", first):
+                    problems.append("with a hook clip nobody sees the hook: point 1 must name the company/person and the "
+                                    "setup instead of starting with a pronoun, and the points must make sense on their own")
             if post.get("person_clip_id"):
                 if not assets.stock_clip(post["person_clip_id"]):
                     problems.append("person_clip_id is not in the clip stock list in OPENERS (leave it empty)")
