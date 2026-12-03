@@ -366,7 +366,8 @@ def build(reel: dict) -> list[str]:
 
 def run() -> dict:
     from engine import activity, db
-    out = {"synced": 0, "discovered": 0, "built": 0, "failed": 0}
+    out = {"synced": 0, "discovered": 0, "built": 0, "failed": 0, "clips": 0}
+    out["clips"] = transcribe_clips()  # needs no Instagram token
     if not env("FB_PAGE_TOKEN", required=False) or not env("FB_IG_USER_ID", required=False):
         print("competitors: FB_PAGE_TOKEN / FB_IG_USER_ID not set")
         return out
@@ -410,6 +411,23 @@ def run() -> dict:
         activity.log("competitors", f"Instagram lookup failed (Facebook token may need renewing): {e}"[:300], status="failed")
         raise
     return out
+
+
+def transcribe_clips(limit: int = 10) -> int:
+    """Clip stock: fill in the transcript and length of clips saved or uploaded on the website."""
+    import tempfile
+    from engine import db, storage
+    try:
+        rows = db.select("clips", {"status": "eq.active", "transcript": "is.null"}, columns="id,file_key", limit=limit)
+    except RuntimeError:  # table not created yet (supabase/009_clips.sql)
+        return 0
+    for c in rows:
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp) / "clip.mp4"
+            video.write_bytes(storage.download(c["file_key"]))
+            text = transcribe(video) or "(no speech found)"
+            db.update("clips", {"id": f"eq.{c['id']}"}, {"transcript": text, "seconds": round(duration(video), 1)})
+    return len(rows)
 
 
 def token_days_left() -> int | None:

@@ -73,3 +73,17 @@ export async function fetchCreator(handle: string): Promise<number> {
   if (error) throw new Error(error.message);
   return rows.length;
 }
+
+/** Instagram's video links expire, so look the Reel up again among the creator's recent posts. */
+export async function freshVideoUrl(handle: string, id: string): Promise<string | null> {
+  let after: string | undefined;
+  for (let page = 0; page < 4; page++) {
+    const media = after ? `media.after(${after}).limit(50){id,media_url}` : "media.limit(50){id,media_url}";
+    const b = await graph(`business_discovery.username(${handle}){${media}}`);
+    const hit = (b.media?.data || []).find((m: Media) => m.id === id);
+    if (hit) return hit.media_url || null;
+    after = b.media?.paging?.cursors?.after;
+    if (!after) break;
+  }
+  return null;
+}

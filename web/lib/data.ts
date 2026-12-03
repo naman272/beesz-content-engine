@@ -222,3 +222,27 @@ export async function creatorDetail(handle: string) {
     .order("views", { ascending: false, nullsFirst: false }).limit(50);
   return { creator: (data?.[0] || null) as Creator | null, reels: (reels || []) as CompetitorReel[] };
 }
+
+export type Clip = { id: string; created_at: string; added_by: string; file_key: string; source_url: string | null;
+  source_handle: string | null; speaker: string | null; credit: string | null; tags: string[]; transcript: string | null;
+  seconds: number | null; start_s: number | null; end_s: number | null; notes: string | null; status: string; used_count: number };
+
+export async function clips(q?: string, tag?: string) {
+  let query = db.from("clips").select("*").eq("status", "active").order("created_at", { ascending: false }).limit(200);
+  if (tag) query = query.contains("tags", [tag]);
+  if (q) {
+    const term = q.replace(/[%,()]/g, " ");
+    query = query.or(`transcript.ilike.%${term}%,speaker.ilike.%${term}%,credit.ilike.%${term}%`);
+  }
+  const { data, error } = await query;
+  const { data: tagRows } = await db.from("clips").select("tags").eq("status", "active").limit(2000);
+  const counts: Record<string, number> = {};
+  for (const r of tagRows || []) for (const t of r.tags || []) counts[t] = (counts[t] || 0) + 1;
+  return { items: (data || []) as Clip[], missing: !!error, tags: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 30) };
+}
+
+/** Permalinks of a creator's Reels that are already in the clip stock. */
+export async function clippedFrom(handle: string): Promise<Set<string>> {
+  const { data } = await db.from("clips").select("source_url").eq("source_handle", handle).eq("status", "active");
+  return new Set((data || []).map((c) => c.source_url as string));
+}

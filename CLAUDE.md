@@ -112,6 +112,14 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   regenerates it in Graph API Explorer (User token, permissions instagram_basic, instagram_manage_insights,
   pages_show_list, pages_read_engagement, business_management, then extend) and the page token is re-derived.
 
+## Clip stock (from 3 Dec 2026, owner)
+- `clips` table (supabase/009): real people/founders talking, saved from competitor Reels ("Save to clip stock" downloads via
+  Business Discovery media_url; not available for licensed-music Reels) or uploaded by the team to R2 `clips/` (never
+  auto-deleted). Credit defaults to the page it came from (`@handle`) and must be put in the caption of every post that uses
+  the clip (owner's call: podcasts generally welcome clips; on any complaint, Remove from stock). The Scheduler
+  `competitors` task transcribes new clips (Whisper). Step 2 (pending owner review): use clips in Reels (hook then clip, or
+  the clip as the whole Reel, chosen per post).
+
 ## Known gotchas
 - Meta app rate limit: publishing pauses at 75% usage and retries next hour; a post is recorded as
   published as soon as `media_publish` succeeds; retries check for an already-live duplicate.

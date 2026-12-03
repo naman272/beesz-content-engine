@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { creatorDetail, type CompetitorReel } from "@/lib/data";
+import { clippedFrom, creatorDetail, type CompetitorReel } from "@/lib/data";
+import { saveReelToStock } from "../../clips/actions";
 import { ACCOUNTS, HANDLE } from "@/lib/accounts";
 import { n, when } from "@/lib/format";
 import { recreate, refreshCreator, saveAnalysis, saveSummary } from "../actions";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const short = (v: number | null) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : String(v));
 
-function Reel({ r, rank }: { r: CompetitorReel; rank: number }) {
+function Reel({ r, rank, clipped, clipError }: { r: CompetitorReel; rank: number; clipped: boolean; clipError?: string }) {
   const busy = r.status === "copy" || r.status === "building";
   return (
     <div className="card reel" id={r.id}>
@@ -32,7 +33,16 @@ function Reel({ r, rank }: { r: CompetitorReel; rank: number }) {
           <summary>Caption</summary>
           <p style={{ whiteSpace: "pre-line" }}>{r.caption || "(no caption)"}</p>
         </details>
-        <a href={r.permalink} target="_blank" rel="noreferrer" className="small">Watch on Instagram ↗</a>
+        <div className="row small">
+          <a href={r.permalink} target="_blank" rel="noreferrer">Watch on Instagram ↗</a>
+          {clipped ? <Link href="/clips" className="badge ok">in clip stock</Link> : (
+            <form action={saveReelToStock}>
+              <input type="hidden" name="id" value={r.id} />
+              <SubmitButton className="ghost" busy="Saving clip…">+ Save to clip stock</SubmitButton>
+            </form>
+          )}
+        </div>
+        {clipError ? <p className="small down">{clipError}</p> : null}
 
         <form action={saveAnalysis} className="analysis">
           <input type="hidden" name="id" value={r.id} />
@@ -69,10 +79,13 @@ function Reel({ r, rank }: { r: CompetitorReel; rank: number }) {
   );
 }
 
-export default async function CreatorPage({ params }: { params: Promise<{ handle: string }> }) {
+export default async function CreatorPage({ params, searchParams }: { params: Promise<{ handle: string }>;
+  searchParams: Promise<{ clip_error?: string; clip_id?: string }> }) {
   await requireUser();
   const { handle } = await params;
+  const { clip_error, clip_id } = await searchParams;
   const { creator, reels } = await creatorDetail(decodeURIComponent(handle));
+  const clipped = await clippedFrom(decodeURIComponent(handle)).catch(() => new Set<string>());
   if (!creator) notFound();
   const analysed = reels.filter((r) => r.analysed_at).length;
   return (
@@ -106,7 +119,8 @@ export default async function CreatorPage({ params }: { params: Promise<{ handle
       </form>
 
       <div className="grid">
-        {reels.map((r, i) => <Reel key={r.id} r={r} rank={i + 1} />)}
+        {reels.map((r, i) => <Reel key={r.id} r={r} rank={i + 1} clipped={clipped.has(r.permalink)}
+          clipError={clip_id === r.id ? clip_error : undefined} />)}
         {!reels.length ? <p className="muted small">No Reels yet. They appear within the hour of adding the creator.</p> : null}
       </div>
     </main>

@@ -1,7 +1,7 @@
 "use client";
 
 /** Uploads a file to R2 through a short-lived link and returns its storage key. */
-export async function uploadFile(file: File, purpose: "footage" | "file", onProgress?: (pct: number) => void): Promise<string> {
+export async function uploadFile(file: File, purpose: "footage" | "file" | "clip", onProgress?: (pct: number) => void): Promise<string> {
   const res = await fetch("/api/upload", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: file.name, type: file.type, purpose }),
