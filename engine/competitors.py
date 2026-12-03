@@ -425,3 +425,35 @@ def token_days_left() -> int | None:
 
 if __name__ == "__main__":
     print(json.dumps(run()))
+
+
+def preview(reel_id: str, account_id: str, out_dir: Path) -> dict:
+    """Same steps as build() for one account, but nothing is queued: writes, checks and renders to out_dir."""
+    import tempfile
+    from engine import checks, db, produce
+    from engine.config import load_accounts
+    reel = db.select("competitor_reels", {"id": f"eq.{reel_id}"}, limit=1)[0]
+    account = {a["id"]: a for a in load_accounts()["accounts"]}[account_id]
+    with tempfile.TemporaryDirectory() as tmp:
+        media = _fresh_media(reel)
+        video = download(media["media_url"], Path(tmp) / "v.mp4") if media.get("media_url") else None
+        transcript = transcribe(video) if video else ""
+    summary = db.select("creators", {"handle": f"eq.{reel['handle']}"}, columns="wins,flops", limit=1)
+    reel = dict(reel, transcript=transcript, _wins=(summary or [{}])[0].get("wins"), _flops=(summary or [{}])[0].get("flops"))
+    source = "\n".join(filter(None, [reel.get("caption"), transcript, reel.get("about"), reel.get("what_worked"),
+                                     reel.get("what_didnt_work"), reel.get("what_to_copy")]))
+    post = write_copy(reel, account)
+    problems = [p for p in checks.check_post(post, "reaction", source_text=source) if "too similar" not in p]
+    first_problems = problems
+    if problems:
+        post = write_copy(reel, account, "; ".join(problems))
+        problems = [p for p in checks.check_post(post, "reaction", source_text=source) if "too similar" not in p]
+    row = {"id": f"preview-{reel_id}-{account_id}", "content": post, "format": "reaction", "kind": "copy",
+           "account_id": account_id}
+    files = produce.render(row, account)[0]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    import shutil
+    final = out_dir / f"{account['handle']}-{reel_id[-6:]}.mp4"
+    shutil.copy(files[0], final)
+    return {"post": post, "transcript": transcript, "video": str(final), "had_video": bool(video),
+            "first_check_problems": first_problems, "problems": problems}
