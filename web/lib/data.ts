@@ -246,3 +246,26 @@ export async function clippedFrom(handle: string): Promise<Set<string>> {
   const { data } = await db.from("clips").select("source_url").eq("source_handle", handle).eq("status", "active");
   return new Set((data || []).map((c) => c.source_url as string));
 }
+
+export type MediaItem = { id: string; created_at: string; added_by: string; kind: string; category: string; name: string | null;
+  description: string | null;
+  file_key: string | null; file_v_key: string | null; meta: Record<string, unknown>; status: string; error: string | null };
+
+// The bundled library's categories (media/library, media/reactions), so the upload form can offer them
+export const BUILT_IN: Record<string, string[]> = {
+  background: ["abstract-texture", "city-travel", "laptop-desk", "money", "office"],
+  music: ["calm", "dramatic", "happy", "inspirational"],
+  reaction: ["excited", "shocked", "skeptical"],
+  hook_clip: [],
+};
+
+export async function mediaLibrary(kind: string, category?: string) {
+  const { data: all, error } = await db.from("media_items").select("kind,category,status").neq("status", "removed").limit(10000);
+  const counts: Record<string, Record<string, number>> = {};
+  for (const r of all || []) if (r.status === "ready") (counts[r.kind] ||= {})[r.category] = ((counts[r.kind] || {})[r.category] || 0) + 1;
+  let q = db.from("media_items").select("*").eq("kind", kind).neq("status", "removed").order("created_at", { ascending: false }).limit(120);
+  if (category) q = q.eq("category", category);
+  const { data } = await q;
+  const pending = (all || []).filter((r) => r.status === "processing").length;
+  return { missing: !!error, counts, pending, items: (data || []) as MediaItem[] };
+}

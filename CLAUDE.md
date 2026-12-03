@@ -120,6 +120,13 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   `competitors` task transcribes new clips (Whisper). Step 2 (pending owner review): use clips in Reels (hook then clip, or
   the clip as the whole Reel, chosen per post).
 
+## Media library (from 3 Dec 2026, owner)
+- Website "Media library" page: team uploads backgrounds, music, reaction faces and hook clips (free categories; hook clips
+  need a description of what happens in them, used to match hook lines). Raw files go to R2 `library/raw/<kind>/`, the Scheduler
+  `library` task (`engine/library.py`, every 10 min) prepares them into `library/...` and marks `media_items` (supabase/010) ready;
+  `engine/assets.py` mixes ready uploads into every pick right away (paths `r2/<key>`, cached in `media_cache/`).
+- Next (pending): hook styles beyond the reaction face: hook clip opening, and a real person from the clip stock saying it (credited).
+
 ## Known gotchas
 - Meta app rate limit: publishing pauses at 75% usage and retries next hour; a post is recorded as
   published as soon as `media_publish` succeeds; retries check for an already-live duplicate.

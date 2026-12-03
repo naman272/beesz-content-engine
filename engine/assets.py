@@ -1,5 +1,6 @@
 """Picks concrete asset files from the categories the AI chose."""
 import json
+from functools import cache
 import random
 from pathlib import Path
 
@@ -12,7 +13,56 @@ LIB = ROOT / "media" / "library"
 
 
 def _index() -> dict:
-    return json.loads((LIB / "index.json").read_text())
+    """Bundled library (media/library/index.json) plus ready uploads from the website (media_items)."""
+    index = json.loads((LIB / "index.json").read_text())
+    for u in uploads("background"):
+        index["backgrounds"].setdefault(u["category"], []).append(
+            {"file": "r2/" + u["file_key"], "file_v": "r2/" + u["file_v_key"], "brightness": u["meta"].get("brightness", 0.5)})
+    for u in uploads("music"):
+        index["music"].setdefault(u["category"], []).append(
+            {"file": "r2/" + u["file_key"], "title": u["meta"].get("title", ""), "artist": u["meta"].get("artist", "")})
+    return index
+
+
+# ---- uploads from the website's Media library (engine/library.py prepares them onto R2) ----
+CACHE = ROOT / "media_cache"
+
+
+@cache
+def _ready_uploads() -> tuple:
+    try:
+        from engine import db
+        return tuple(db.select("media_items", {"status": "eq.ready"}, columns="id,kind,category,file_key,file_v_key,meta"))
+    except Exception:  # table missing or Supabase unreachable: the bundled library still works
+        return ()
+
+
+def uploads(kind: str) -> list[dict]:
+    return [u for u in _ready_uploads() if u["kind"] == kind and u.get("file_key")]
+
+
+def _r2(rel: str) -> Path:
+    """'r2/<key>' -> local cached copy, downloaded on first use."""
+    key = rel[3:]
+    local = CACHE / key
+    if not local.exists():
+        from engine import storage
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_bytes(storage.download(key))
+    return local
+
+
+def hook_clip_categories() -> list[str]:
+    return sorted({u["category"] for u in uploads("hook_clip")})
+
+
+def pick_hook_clip(category: str, avoid: set[str] = frozenset()) -> dict | None:
+    pool = [u for u in uploads("hook_clip") if u["category"] == category] or uploads("hook_clip")
+    if not pool:
+        return None
+    fresh = [u for u in pool if "r2/" + u["file_key"] not in avoid] or pool
+    u = random.choice(fresh)
+    return {"file": "r2/" + u["file_key"], "seconds": u["meta"].get("seconds", 5), "category": u["category"], "kind": "hook_clip"}
 
 
 def _bg_config() -> dict:
@@ -62,7 +112,10 @@ REACTIONS = ROOT / "media" / "reactions"
 
 
 def _reactions() -> list[dict]:
-    return yaml.safe_load((REACTIONS / "index.yaml").read_text())["clips"]
+    bundled = yaml.safe_load((REACTIONS / "index.yaml").read_text())["clips"]
+    return bundled + [{"file": "r2/" + u["file_key"], "emotion": u["category"], "creator": "upload",
+                       "seconds": u["meta"].get("seconds", 5), "audio": u["meta"].get("audio", False)}
+                      for u in uploads("reaction")]
 
 
 def reaction_emotions() -> list[str]:
@@ -88,8 +141,8 @@ def pick_reaction(emotion: str, creator: str | None = None, avoid: set[str] = fr
 
 
 def reaction_path(clip: dict) -> Path:
-    return REACTIONS / clip["file"]
+    return _r2(clip["file"]) if clip["file"].startswith("r2/") else REACTIONS / clip["file"]
 
 
 def path(rel: str) -> Path:
-    return LIB / rel
+    return _r2(rel) if rel.startswith("r2/") else LIB / rel

@@ -16,3 +16,4 @@ media/
 
 # downloaded voice model files (fetched by CI, not committed)
 models/
+media_cache/
