@@ -36,7 +36,8 @@ export default function UploadMedia({ kind, categories }: { kind: string; catego
       (e.target as HTMLFormElement).reset();
       router.refresh();
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Upload failed");
+      const msg = err instanceof Error ? err.message : "Upload failed";
+      setStatus(/Server Action|failed-to-find/i.test(msg) ? "The site was just updated. Refresh the page and upload again." : msg);
     }
     setBusy(false);
   }

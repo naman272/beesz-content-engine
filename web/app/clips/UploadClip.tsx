@@ -18,7 +18,8 @@ export default function UploadClip() {
       router.push(`/clips#${id}`);
       router.refresh();
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Upload failed");
+      const msg = e instanceof Error ? e.message : "Upload failed";
+      setStatus(/Server Action|failed-to-find/i.test(msg) ? "The site was just updated. Refresh the page and upload again." : msg);
     }
     setBusy(false);
   }
