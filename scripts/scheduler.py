@@ -23,8 +23,8 @@ TASKS = [
     ("inbox", ["python", "-m", "scripts.telegram_inbox"], 180, 20),
     # Reddit blocks GitHub servers part of the time: gather a few subreddits an hour into a pool for Sunday
     ("reddit", ["python", "-c", "from engine import sources; sources.collect_reddit()"], 60, 10),
-    # Posts built from the website's post creator (download only, never published by the engine)
-    ("studio", ["python", "-m", "engine.studio"], 1, 25),
+    # Website post creator builds: off since 3 Dec 2026 (owner removed the page "for now")
+    # ("studio", ["python", "-m", "engine.studio"], 1, 25),
 ]
 
 

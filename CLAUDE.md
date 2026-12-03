@@ -89,7 +89,7 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
 - `activity` table: every job logs what it did (`engine/activity.py`), shown in the website feed.
 - Website tools: Winning scripts page, Script generator and Create post (chat -> `studio_jobs` -> `engine/studio.py` renders,
   download only) were built 3 Dec 2026 and REMOVED from the website the same day by the owner "for now" (restore from git
-  commit a7b0236/1fba3ab; `engine/studio.py` and the Scheduler `studio` task still exist, idle). Kept: knowledge bank
+  commit a7b0236/1fba3ab; `engine/studio.py` kept; its Scheduler task is commented out in `scripts/scheduler.py`). Kept: knowledge bank
   "Add from a file or link" (PDF/Word/Excel/CSV/
   images/web page -> Claude extracts items, trusted as team-given). Browser uploads go straight to R2 with presigned PUTs
   (bucket needs a CORS rule). Website env also needs ANTHROPIC_API_KEY and R2 keys.
