@@ -54,6 +54,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v4
+        with:
+          ref: main   # latest code, not the commit from when this run was queued hours ago
       - uses: actions/checkout@v4
         with:
           repository: naman272/beesz-content-media
