@@ -111,7 +111,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
                     <td><Link href={`/competitors?view=review&handle=${c.handle}`}>@{c.handle}</Link>
                       {c.why ? <div className="small muted">{c.why}</div> : null}</td>
                     <td className="num">{n(c.followers)}</td>
-                    <td className="small">{c.added_by === "ai" ? "found by AI" : c.added_by}</td>
+                    <td className="small">{c.added_by}</td>
                     <td className="small">{c.status === "invalid" ? <span className="down" title={c.error || ""}>not a creator/business account</span>
                       : c.last_checked ? `checked ${when(c.last_checked)}` : "waiting for first check"}</td>
                     <td><form action={removeCreator}><input type="hidden" name="handle" value={c.handle} /><button className="ghost" type="submit">Remove</button></form></td>
@@ -119,7 +119,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
                 ))}
               </tbody>
             </table>
-            {!creators.length ? <p className="muted small">No creators yet. The engine finds about 10 a week, or add your own.</p> : null}
+            {!creators.length ? <p className="muted small">No creators yet. Add the ones to track on the right.</p> : null}
           </div>
           <form action={addCreator} className="card">
             <h2>Track a creator</h2>

@@ -98,8 +98,8 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   `.claude/launch.json` "dashboard" with `AUTH_DISABLED=1` in `web/.env.local`.
 
 ## Competitor research (from 3 Dec 2026, owner's design)
-- Engine finds founder/startup creators weekly (Claude web search, `engine/competitors.py`), team can add/remove on the
-  website's Competitors page. Each creator's 10 most-viewed Reels (from their last ~100 posts) refresh daily via Instagram
+- The TEAM adds the creators (owner, 3 Dec 2026: AI discovery picked mass-audience creators; audience must be founders);
+  `discover_new()` exists but isn't scheduled. Each creator's 10 most-viewed Reels (from their last ~100 posts) refresh daily via Instagram
   Business Discovery (graph.facebook.com, `FB_PAGE_TOKEN` + `FB_IG_USER_ID`: page "Founder world" linked to @foundr.world,
   Meta app "beesz shadow posting"). Covers are copied to R2 `competitors/` (Instagram links expire).
 - The TEAM reviews Reels manually (owner's choice: only a human can tell what a Reel is about), writes about / why it worked /

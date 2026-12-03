@@ -364,8 +364,7 @@ def run() -> dict:
         print("competitors: FB_PAGE_TOKEN / FB_IG_USER_ID not set")
         return out
     try:
-        recent = db.select("creators", {"added_by": "eq.ai", "created_at": f"gte.{_ago(24 * DISCOVER_EVERY_DAYS)}"},
-                           columns="handle", limit=1)
+        db.select("creators", columns="handle", limit=1)
     except RuntimeError as e:  # tables not created yet (supabase/006_competitors.sql)
         print(f"competitors: tables missing ({str(e)[:80]})")
         return out
@@ -385,8 +384,11 @@ def run() -> dict:
                           {"status": "failed", "error": f"{type(e).__name__}: {e}"[:500], "updated_at": _now()})
                 activity.log("competitors", f"Couldn't build the copy of {reel['permalink']}: {e}"[:300], status="failed")
                 out["failed"] += 1
-        if not recent:
-            out["discovered"] = discover_new()
+        # Creators come from the team only (owner, 3 Dec 2026); discover_new() is kept for manual use.
+        # Token warning: Mondays, in the 04:00 UTC hour (the task runs about once an hour)
+        from datetime import datetime, timezone
+        clock = datetime.now(timezone.utc)
+        if clock.weekday() == 0 and clock.hour == 4:
             days = token_days_left()
             if days is not None and days < 14:
                 from engine import telegram
