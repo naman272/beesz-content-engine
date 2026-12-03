@@ -97,6 +97,20 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   magic link (Supabase Auth) limited to `ALLOWED_EMAILS`; data read server-side with the service key. Local preview:
   `.claude/launch.json` "dashboard" with `AUTH_DISABLED=1` in `web/.env.local`.
 
+## Competitor research (from 3 Dec 2026, owner's design)
+- Engine finds founder/startup creators weekly (Claude web search, `engine/competitors.py`), team can add/remove on the
+  website's Competitors page. Each creator's 10 most-viewed Reels (from their last ~100 posts) refresh daily via Instagram
+  Business Discovery (graph.facebook.com, `FB_PAGE_TOKEN` + `FB_IG_USER_ID`: page "Founder world" linked to @foundr.world,
+  Meta app "beesz shadow posting"). Covers are copied to R2 `competitors/` (Instagram links expire).
+- The TEAM reviews Reels manually (owner's choice: only a human can tell what a Reel is about), writes about / why it worked /
+  what to copy and picks accounts. The Scheduler `competitors` task (hourly) then downloads the video when Instagram gives
+  it (not for licensed-music Reels), transcribes it (faster-whisper, local), writes our reaction Reel from the team notes,
+  checks it, and gives it that account's next planned slot (the planned post there is dropped), `kind: copy`. Copies are
+  allowed mid-week (owner's exception to Sunday-only planning). Own words always; never their footage or caption.
+- Facebook's data access on the token lapses every 90 days (first: 3 Mar 2027); Telegram warns 14 days ahead; owner
+  regenerates it in Graph API Explorer (User token, permissions instagram_basic, instagram_manage_insights,
+  pages_show_list, pages_read_engagement, business_management, then extend) and the page token is re-derived.
+
 ## Known gotchas
 - Meta app rate limit: publishing pauses at 75% usage and retries next hour; a post is recorded as
   published as soon as `media_publish` succeeds; retries check for an already-live duplicate.

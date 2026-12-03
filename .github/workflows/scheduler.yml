@@ -24,6 +24,8 @@ env:
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
   META_APP_ID: ${{ secrets.META_APP_ID }}
   META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FB_IG_USER_ID: ${{ secrets.FB_IG_USER_ID }}
   IG_TOKEN_ACC1: ${{ secrets.IG_TOKEN_ACC1 }}
   IG_TOKEN_ACC2: ${{ secrets.IG_TOKEN_ACC2 }}
   IG_TOKEN_ACC3: ${{ secrets.IG_TOKEN_ACC3 }}

@@ -173,3 +173,29 @@ export async function winners(): Promise<Winner[]> {
       style: styleOf(p.hook), m: metrics[p.id] };
   }).sort((a, b) => b.views - a.views);
 }
+
+export type Creator = { handle: string; name: string | null; followers: number | null; why: string | null; added_by: string;
+  status: string; error: string | null; last_checked: string | null; created_at: string };
+export type CompetitorReel = { id: string; handle: string; permalink: string; caption: string | null; views: number | null;
+  likes: number | null; comments: number | null; median_views: number | null; ratio: number | null; posted_at: string | null;
+  thumb_url: string | null; status: string; about: string | null; what_worked: string | null; what_to_copy: string | null;
+  account_ids: string[]; marked_by: string | null; marked_at: string | null; post_ids: string[]; error: string | null };
+
+const REEL_STATUSES: Record<string, string[]> = { review: ["new"], copying: ["copy", "building"], built: ["built"],
+  skipped: ["skipped"], failed: ["failed"] };
+
+export async function competitors(view: string, handle?: string) {
+  const { data: creators, error } = await db.from("creators").select("*").order("followers", { ascending: false, nullsFirst: false });
+  if (error) return { missing: true, creators: [] as Creator[], reels: [] as CompetitorReel[], counts: {} as Record<string, number> };
+  const { data: all } = await db.from("competitor_reels").select("status").limit(5000);
+  const counts: Record<string, number> = {};
+  for (const [k, list] of Object.entries(REEL_STATUSES)) counts[k] = (all || []).filter((r) => list.includes(r.status)).length;
+  let reels: CompetitorReel[] = [];
+  if (view !== "creators") {
+    let q = db.from("competitor_reels").select("*").in("status", REEL_STATUSES[view] || ["new"])
+      .order(view === "review" ? "views" : "updated_at", { ascending: false }).limit(200);
+    if (handle) q = q.eq("handle", handle);
+    reels = ((await q).data || []) as CompetitorReel[];
+  }
+  return { missing: false, creators: (creators || []) as Creator[], reels, counts };
+}

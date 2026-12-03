@@ -11,3 +11,4 @@ yt-dlp>=2025.1
 kokoro-onnx==0.4.7
 soundfile>=0.12
 pypdf==5.9.0
+faster-whisper==1.2.1
