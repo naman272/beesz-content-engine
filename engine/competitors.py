@@ -79,7 +79,7 @@ articles, their profile pages). Return JSON in a ```json block:
 def discover(n: int, exclude: list[str]) -> tuple[list[dict], float]:
     client = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY"))
     messages = [{"role": "user", "content": f"Find {n} creators. Skip these handles: {', '.join(exclude) or '(none)'}"}]
-    tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 10}]
+    tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 25}]
     cost, text = 0.0, ""
     for _ in range(5):
         with client.messages.stream(model=llm.model_for(fast=False), max_tokens=16000, tools=tools,
