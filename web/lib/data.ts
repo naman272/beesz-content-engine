@@ -139,3 +139,37 @@ export async function knowledge(opts: { q?: string; tag?: string; show?: string 
   const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 30);
   return { items: (data || []) as Knowledge[], tags, missing: !!error };
 }
+
+export type Winner = { id: string; account_id: string; hook: string; hook_type: string | null; kind: string;
+  published_at: string | null; permalink: string | null; views: number; points: string[]; cta: string; caption: string;
+  face: string; style: string; m?: Metric };
+
+const styleOf = (hook: string) => {
+  const h = hook.toLowerCase();
+  if (h.startsWith("who told you")) return "who told you";
+  if (/^(wait|wdym|no way)\b/.test(h) || h.endsWith("??")) return "wait…??";
+  return "other";
+};
+
+/** Every post that became a winner (1,000+ views or 3x its page's usual), with its full script. */
+export async function winners(): Promise<Winner[]> {
+  const { data: hooks } = await db.from("hooks").select("post_id,views").eq("source", "winner").not("post_id", "is", null)
+    .order("views", { ascending: false, nullsFirst: false }).limit(200);
+  const ids = (hooks || []).map((h) => h.post_id as string);
+  if (!ids.length) return [];
+  const { data: rows } = await db.from("posts")
+    .select("id,account_id,hook,hook_type,kind,published_at,permalink,content,assets").in("id", ids);
+  const metrics = await latestMetrics(ids);
+  const byId = Object.fromEntries((rows || []).map((p) => [p.id, p]));
+  return (hooks || []).filter((h) => byId[h.post_id]).map((h) => {
+    const p = byId[h.post_id];
+    const c = p.content || {};
+    const points: string[] = (c.points || []).map((x: { text: string }) => x.text);
+    const slides: string[] = (c.slides || []).map((s: { title: string; body: string }) => `${s.title}: ${s.body}`);
+    const face = String(p.assets?.reaction || c.reaction || "").split("_")[0];
+    return { id: p.id, account_id: p.account_id, hook: p.hook, hook_type: p.hook_type, kind: p.kind,
+      published_at: p.published_at, permalink: p.permalink, views: metrics[p.id]?.views || h.views || 0,
+      points: points.length ? points : slides, cta: c.cta || "", caption: c.caption || "", face,
+      style: styleOf(p.hook), m: metrics[p.id] };
+  }).sort((a, b) => b.views - a.views);
+}
