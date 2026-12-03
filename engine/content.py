@@ -185,8 +185,10 @@ def system_prompt() -> str:
     facts = load_facts()
     facts_text = "\n".join(f"[{f['id']}] {f['fact']}" for f in facts) or "(empty - give general advice only)"
     if any(str(f["id"]).startswith("kb-") for f in facts):  # knowledge bank switched on (knowledge_in_posts)
-        facts_text = ("Use these whenever one fits the post; copy figures exactly and name the source in the caption "
-                      "(e.g. 'Source: Cursor blog'). Never stretch a fact beyond what it says.\n" + facts_text)
+        facts_text = ("Use one of these when it fits the post, copying figures exactly and never stretching a fact. "
+                      "The facts change, the script doesn't: keep the same hook styles, structure, length, point style, "
+                      "CTA and caption style our winning posts use. No extra 'your move'/'do this week' sections, no "
+                      "source lines, no turning a post into a how-to because a fact is available.\n" + facts_text)
     formats = "\n\n".join(guide.format(**LIMITS[f]) for f, guide in FORMAT_GUIDES.items())
     return SYSTEM_RULES.format(
         formats=formats,
