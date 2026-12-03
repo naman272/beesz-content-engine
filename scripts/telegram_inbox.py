@@ -98,7 +98,9 @@ def analyse(note: str, url: str, caption: str, page_text: str, images: list[Path
         "The owner of 5 founder-education Instagram accounts sent this as a reference for what kind of content to "
         "post (frames from a video, or screenshots of carousel slides). Work out the hook (the opening line, cover "
         "slide or on-screen text), the hook style, which of our formats it is "
-        "closest to, why it works, and how we should use the PATTERN (never copy the content).\n"
+        "closest to, why it works, and how we should use the PATTERN (never copy the content) for our audience: "
+        "early-stage founders. Our current posts are reaction Reels (a face or hook clip, the hook, 3 short points, a "
+        "'send this to...' CTA) and 3-second flash Reels, so say how the pattern fits those.\n"
         f"Owner's note: {note or '(none)'}\nLink: {url or '(uploaded video)'}\nCaption: {caption or '(unavailable)'}\n"
         f"Page text: {page_text[:3000] or '(unavailable)'}\nFrames attached: {len(images)}")})
     client = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY"))

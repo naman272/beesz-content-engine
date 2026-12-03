@@ -33,6 +33,8 @@ def load_learnings() -> list[str]:
     if not path.exists():
         return []
     data = json.loads(path.read_text())
+    if data.get("writer_notes"):  # written for the writer, inside the current focus
+        return data["writer_notes"] + [f"Working: {w}" for w in data.get("working", [])[:3]]
     return ([f"Working: {w}" for w in data.get("working", [])] + [f"Not working: {w}" for w in data.get("not_working", [])]
             + [f"Try: {x['title']} ({x['why']})" for x in data.get("suggestions", [])[:3]])
 

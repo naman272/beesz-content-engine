@@ -21,7 +21,8 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
 
 ## Jobs (.github/workflows)
 - `weekly-review` ("Weekly review and plan") Sunday 01:00 IST: scorecard + analysis of the week, learnings saved to
-  output/weekly_insights.json, then `plan_week` plans and writes Sunday-Saturday in one batch with those
+  output/weekly_insights.json (the review works inside the CURRENT FOCUS; its `writer_notes` go into the writer's brief; it compares
+  flash vs reaction and openers), then `plan_week` plans and writes Sunday-Saturday in one batch with those
   learnings in the brief. The owner wants planning ONLY on Sundays: no mid-week re-plans or refills.
 - `plan-week`: manual only now (same planner).
 - `scheduler` (since 21 Nov 2026): one ~5.5h job looping `scripts/scheduler.py`: publish every 10 min, collect

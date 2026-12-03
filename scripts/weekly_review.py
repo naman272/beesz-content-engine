@@ -43,8 +43,12 @@ def window_posts(days_from: int, days_to: int) -> list[dict]:
     """Published posts from days_from to days_to ago, each with its latest metrics."""
     start, end = (NOW - timedelta(days=days_from)).isoformat(), (NOW - timedelta(days=days_to)).isoformat()
     posts = db.select("posts", {"status": "eq.published", "and": f"(published_at.gte.{start},published_at.lt.{end})"},
-                      columns="id,account_id,format,kind,topic,hook_type,hook,published_at")
+                      columns="id,account_id,format,kind,topic,hook_type,hook,published_at,content,assets")
     metrics = latest_metrics([p["id"] for p in posts])
+    for p in posts:  # how the Reel opened: reaction face, uploaded hook clip, or a clip-stock person
+        c, a = p.pop("content", None) or {}, p.pop("assets", None) or {}
+        p["opener"] = ("hook_clip" if a.get("hook_clip") or c.get("hook_clip_id") else "face") + \
+            ("+person" if a.get("person_clip") or c.get("person_clip_id") else "")
     return [{**p, **{k: metrics[p["id"]].get(k) for k in ("views", "reach", "saves", "shares", "skip_rate",
                                                            "avg_watch_time_ms", "follows")}}
             for p in posts if p["id"] in metrics]
@@ -95,8 +99,16 @@ def misses(stats: dict, target: dict) -> list[str]:
 def breakdown(posts: list[dict], key: str) -> dict:
     groups = defaultdict(list)
     for p in posts:
-        groups[p.get(key) or "?"].append(p["views"] or 0)
-    return {k: {"posts": len(v), "median_views": median(v)} for k, v in groups.items()}
+        groups[p.get(key) or "?"].append(p)
+    out = {}
+    for k, ps in groups.items():
+        skips = [p["skip_rate"] for p in ps if p.get("skip_rate") is not None]
+        views = sum(p["views"] or 0 for p in ps)
+        out[k] = {"posts": len(ps), "median_views": median([p["views"] or 0 for p in ps]),
+                  "median_skip_rate": round(median(skips), 1) if skips else None,
+                  "saves_shares_per_1k_views": round(1000 * sum((p["saves"] or 0) + (p["shares"] or 0) for p in ps) / views, 1)
+                  if views else None}
+    return out
 
 
 def fmt_val(key: str, v) -> str:
@@ -113,18 +125,29 @@ LABELS = {"reel_median_views": "Reel views", "carousel_median_views": "Carousel 
           "followers_gained": "New followers", "save_share_rate": "Saves+shares", "reel_skip_rate_max": "Reel skip"}
 
 
+# What the owner has decided for now (CLAUDE.md "CURRENT FOCUS"); the review works inside it, not against it
+CURRENT_FOCUS = (
+    "Goal: one Reel at 100k views on any account; everything else is on hold, not scrapped. All accounts post reaction "
+    "Reels only, plus a test of 3-second flash Reels (~30%). Content: famous-company breakdowns (50-70%), 'who told you' "
+    "myth-busts and remixes of our winners. India guides, explainers, carousels, promos and funding roundups are paused. "
+    "Audience is always founders, never a general audience. Planning happens on Sundays only."
+)
+
+
 def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], scorecard: dict) -> dict:
     accounts = {a["id"]: a for a in acc_cfg["accounts"]}
+    formats = content.active_formats()
     ranked = sorted(this_week, key=lambda p: p["views"] or 0, reverse=True)
     data = {
         "weeks_since_launch": week, "targets": target, "scorecard": scorecard,
         "by_kind": breakdown(this_week, "kind"), "by_format": breakdown(this_week, "format"),
         "by_hook_type": breakdown(this_week, "hook_type"), "by_topic": breakdown(this_week, "topic"),
+        "by_opener": breakdown(this_week, "opener"), "best_views_this_week": ranked[0]["views"] if ranked else None,
         "top_posts": [{k: p[k] for k in ("account_id", "format", "kind", "hook", "views", "skip_rate")} for p in ranked[:6]],
         "bottom_posts": [{k: p[k] for k in ("account_id", "format", "kind", "hook", "views")} for p in ranked[-6:]],
         "accounts": {a: {"persona": v["persona"], "content_mix": v.get("content_mix"),
-                         "format_mix": v["format_mix"]} for a, v in accounts.items()},
-        "ready_formats": acc_cfg["ready_formats"],
+                         "format_mix": v.get("format_mix_next") or v["format_mix"]} for a, v in accounts.items()},
+        "formats_in_use": formats,
     }
     schema = content._obj({
         "diagnosis": {"type": "string"},
@@ -133,21 +156,32 @@ def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], score
         "suggestions": {"type": "array", "items": content._obj({
             "title": {"type": "string"}, "why": {"type": "string"},
             "account": {"type": "string", "enum": list(accounts)},
-            "format": {"type": "string", "enum": acc_cfg["ready_formats"]},
+            "format": {"type": "string", "enum": formats},
             "topic": {"type": "string", "enum": list(content.TOPICS)},
             "sample_angle": {"type": "string"},
         })},
+        "flash_vs_reaction": {"type": "string"},
+        "writer_notes": {"type": "array", "items": {"type": "string"}},
         "mix_changes": {"type": "array", "items": content._obj({
             "account": {"type": "string", "enum": list(accounts)}, "change": {"type": "string"}})},
     })
     prompt = (
-        "You are the growth strategist for 5 faceless Instagram accounts that educate early-stage founders "
-        "(mostly in India). Here is this week's data vs our benchmarks. Diagnose what is and isn't working, "
-        "grounded in the numbers (no generic advice). Then suggest 3-5 content ideas we should ADD or change, "
-        "each tied to evidence in the data, with one concrete sample angle we can write right now in a format we "
-        "can already produce. Rules: no invented stories or characters; ideas must be relevant and useful to real "
-        "founders. mix_changes: specific content_mix/format_mix shifts per account, if the data supports them. "
-        "Keep diagnosis under 5 sentences.\n\nDATA:\n" + json.dumps(data, default=str)
+        "You are the growth strategist for 5 faceless Instagram accounts for early-stage founders (mostly in India).\n"
+        f"CURRENT FOCUS (the owner's decision; work inside it): {CURRENT_FOCUS}\n\n"
+        "Below is this week's data vs our benchmarks. Answer from the numbers, not general social-media advice, and say "
+        "when a sample is too small to conclude anything.\n"
+        "- diagnosis: under 5 sentences, including how close we are to 100k (best_views_this_week).\n"
+        "- working / not_working: specific patterns (hook style, company, topic, opener, length, CTA), each with the "
+        "numbers behind it.\n"
+        "- flash_vs_reaction: compare the two formats (views, skip rate, saves/shares, post counts) and say which to "
+        "lean into, or that it's too early to tell.\n"
+        "- writer_notes: 3-6 concrete instructions for next week's post writer, phrased as instructions (e.g. 'open "
+        "breakdowns with the money number', 'use who told you on fundraising myths'). They go straight into the "
+        "writer's brief, so only things the data supports and only within the current focus.\n"
+        "- suggestions: 3-5 ideas to add or change, each tied to evidence, in a format we use now, with one sample angle "
+        "we could write right away. No invented stories or characters.\n"
+        "- mix_changes: content_mix/format_mix shifts per account, only if the data clearly supports them.\n\n"
+        "DATA:\n" + json.dumps(data, default=str)
     )
     client = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY"))
     with client.messages.stream(
@@ -234,6 +268,8 @@ def main() -> None:
     (ROOT / "output" / "weekly_insights.json").write_text(json.dumps(result, indent=2))  # read by plan_week
     msg = ["🧠 What the data says", result["diagnosis"], "", "Working:"] + [f"• {w}" for w in result["working"]]
     msg += ["", "Not working:"] + [f"• {w}" for w in result["not_working"]]
+    msg += ["", "Flash vs reaction:", result.get("flash_vs_reaction", "")]
+    msg += ["", "Notes for next week's writer:"] + [f"• {w}" for w in result.get("writer_notes", [])]
     msg += ["", "Suggested content to add:"]
     msg += [f"{i}. {s['title']} (@{handles[s['account']]}, {s['format']}): {s['why']}"
             for i, s in enumerate(result["suggestions"], 1)]
