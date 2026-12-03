@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { knowledge } from "@/lib/data";
 import { when } from "@/lib/format";
 import { addItem, removeItem } from "./actions";
+import AddFromFile from "./AddFromFile";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
       {missing ? <p className="card down small">The knowledge tables aren&apos;t set up yet (run supabase/004_knowledge.sql).</p> : null}
       <div className="grid kb">
         <div>
+          <AddFromFile />
           <form className="row" style={{ marginBottom: 12 }}>
             <input name="q" defaultValue={sp.q} placeholder="Search titles and notes" style={{ flex: 1, width: "auto" }} />
             {sp.tag ? <input type="hidden" name="tag" value={sp.tag} /> : null}

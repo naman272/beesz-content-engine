@@ -14,14 +14,15 @@ def _client():
     )
 
 
-def upload_bytes(key: str, data: bytes, content_type: str) -> str:
-    _client().put_object(Bucket=env("R2_BUCKET"), Key=key, Body=data, ContentType=content_type)
+def upload_bytes(key: str, data: bytes, content_type: str, download_name: str | None = None) -> str:
+    extra = {"ContentDisposition": f'attachment; filename="{download_name}"'} if download_name else {}
+    _client().put_object(Bucket=env("R2_BUCKET"), Key=key, Body=data, ContentType=content_type, **extra)
     return public_url(key)
 
 
-def upload_file(key: str, path: str, content_type: str) -> str:
+def upload_file(key: str, path: str, content_type: str, download_name: str | None = None) -> str:
     with open(path, "rb") as f:
-        return upload_bytes(key, f.read(), content_type)
+        return upload_bytes(key, f.read(), content_type, download_name)
 
 
 def delete(key: str) -> None:
