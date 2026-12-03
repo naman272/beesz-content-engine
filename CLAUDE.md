@@ -82,7 +82,8 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   ~50 items/week, global scope, steered by our recent winners' topics. Every AI fact needs a source + exact quote;
   `research.verify` fetches the page (GitHub API for repo stats), drops unsupported facts and rewrites unsupported titles;
   failing items are stored as `rejected`. Human-added items (website) are trusted as given.
-- Usable bank items (verified AI or human, not expired) join the fact sheet as `kb-<id>` (`engine/knowledge.py`), so every
+- **Bank facts in posts are OFF** (`knowledge_in_posts: false`, owner 3 Dec 2026: didn't like the fact-led scripts; stick with
+  what's working, evolve content later). When on: usable bank items (verified AI or human, not expired) join the fact sheet as `kb-<id>` (`engine/knowledge.py`), so every
   format can cite them; checks require figures to match the cited facts; captions name the source. `post_knowledge` records
   which posts used which items. Posts without a relevant item are written as before.
 - `activity` table: every job logs what it did (`engine/activity.py`), shown in the website feed.
