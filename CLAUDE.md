@@ -87,10 +87,10 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   format can cite them; checks require figures to match the cited facts; captions name the source. `post_knowledge` records
   which posts used which items. Posts without a relevant item are written as before.
 - `activity` table: every job logs what it did (`engine/activity.py`), shown in the website feed.
-- Website tools (3 Dec 2026, owner): Winning scripts page (live winners + full scripts); Script generator (idea + video type ->
-  scripts in our winning style, uses bank facts); Create post (chat with Claude -> ```build block -> `studio_jobs` row; the
-  Scheduler's `studio` task renders it every minute via `engine/studio.py` with the normal renderers or uploaded footage,
-  uploads to R2 `studio/` for download; never published); knowledge bank "Add from a file or link" (PDF/Word/Excel/CSV/
+- Website tools: Winning scripts page, Script generator and Create post (chat -> `studio_jobs` -> `engine/studio.py` renders,
+  download only) were built 3 Dec 2026 and REMOVED from the website the same day by the owner "for now" (restore from git
+  commit a7b0236/1fba3ab; `engine/studio.py` and the Scheduler `studio` task still exist, idle). Kept: knowledge bank
+  "Add from a file or link" (PDF/Word/Excel/CSV/
   images/web page -> Claude extracts items, trusted as team-given). Browser uploads go straight to R2 with presigned PUTs
   (bucket needs a CORS rule). Website env also needs ANTHROPIC_API_KEY and R2 keys.
 - Website: Next.js in `web/` (Vercel, project root `web`), pages Dashboard / Posts / Knowledge bank / Activity. Login by email
