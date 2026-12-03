@@ -71,7 +71,8 @@ def render(post_row: dict, account: dict) -> tuple[list[Path], dict]:
             out.mkdir(parents=True, exist_ok=True)
             site_clip = site.render(link, account, out / "site.mp4")
         video = reaction.render(post, account, clip, backgrounds, assets.path(music["file"]), out / "reel.mp4",
-                                site_clip=site_clip, link=link, hook_clip=bool(hook), person=person)
+                                site_clip=site_clip, link=link, hook_clip=bool(hook),
+                                own_text=bool(hook and hook["own_text"]), person=person)
         used = {"backgrounds": [b["file"] for b in backgrounds], "music": music["file"],
                 "music_credit": f"{music['title']} - {music['artist']}", "reaction": clip["file"]}
         if hook:

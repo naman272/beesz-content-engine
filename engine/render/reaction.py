@@ -14,7 +14,7 @@ HOOK_CLIP_MAX = 6.0  # an uploaded hook clip plays to its end (it was cut to end
 
 def durations(post: dict, clip_seconds: float, hook_clip: bool = False) -> list[float]:
     hook = min(clip_seconds, max(2.8, min(3.6, 1.6 + 0.04 * len(post["hook"]))))
-    if hook_clip:  # the clip plays untouched: its own on-screen text is the hook
+    if hook_clip:  # an uploaded hook clip plays to its end (with its sound)
         hook = min(clip_seconds, HOOK_CLIP_MAX)
     points = [min(4.0, 2.0 + 0.045 * len(p["text"])) for p in post["points"]]
     return [hook, *points, 2.6]
@@ -76,8 +76,9 @@ def render_flash(post: dict, account: dict, clip: dict, music: Path, out: Path) 
 
 def render(post: dict, account: dict, clip: dict, backgrounds: list[dict], music: Path, out: Path,
            site_clip: Path | None = None, link: str | None = None, hook_clip: bool = False,
-           person: dict | None = None) -> Path:
-    """clip: the reaction face, or an uploaded hook clip (hook_clip=True, plays to its end with its own sound).
+           own_text: bool = False, person: dict | None = None) -> Path:
+    """clip: the reaction face, or an uploaded hook clip (hook_clip=True, plays to its end with its own sound;
+    own_text=True: the clip's own on-screen text is the hook, so ours isn't drawn over it).
     person: a clip-stock entry (file, start, end, credit) played right after the hook with the person's voice,
     subtitles and a credit tag. backgrounds: one per point. site_clip/link: for promos, a screen capture of the
     site shown before the closing card, which points to the link in bio."""
@@ -116,7 +117,7 @@ def render(post: dict, account: dict, clip: dict, backgrounds: list[dict], music
     clip_secs = secs[0]
     opener = add("-t", f"{clip_secs:.2f}", "-i", str(assets.reaction_path(clip)))
     f.append(f"[{opener}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{norm}[r]")
-    if hook_clip:  # untouched: the clip's own text is the hook
+    if hook_clip and own_text:  # untouched: the clip's own text is the hook
         f.append(f"[r]{norm}[s0]")
     else:
         hook_png = add("-loop", "1", "-t", f"{secs[0]:.2f}", "-framerate", str(FPS), "-i", str(pngs[0]))

@@ -68,11 +68,12 @@ FORMAT_GUIDES = {
         "skeptical = a myth or bad advice being called out.\n"
         "Each point gets its own background category from the menu.\n"
         "OPENING (see OPENERS in the asset menu): hook_clip_id empty = the reaction face (our proven default, use it "
-        "for most Reels). Set hook_clip_id to a hook clip only when it fits the post. The clip plays untouched and "
-        "its OWN on-screen text is the hook (described in OPENERS); our hook line is NOT shown. Point 1 must "
-        "immediately pay off the clip's tease (e.g. clip text 'look at what's in the water' -> point 1 'zerodha "
-        "got close to 30% of its accounts from referrals, with no ad budget'). Still fill in the hook field as the "
-        "one-line version of the post (used for our records and the caption). "
+        "for most Reels). Set hook_clip_id to a hook clip only when it fits the post. If the clip "
+        "HAS its own on-screen text, it plays untouched and that text is the hook (our hook line is NOT shown): point 1 "
+        "must immediately pay off the clip's tease (e.g. clip text 'look at what's in the water' -> point 1 'zerodha got "
+        "close to 30% of its accounts from referrals, with no ad budget'); still fill in the hook field as the one-line "
+        "version of the post (records and caption). If the clip has NO text of its own, our hook line is shown over it, "
+        "so the hook must make sense with what happens in the clip (e.g. a crash -> a costly founder mistake). "
         "person_clip_id: a real person from the clip stock saying something that backs up the hook, played right "
         "after the hook with their voice and subtitles, then 2-3 points; only when their words genuinely fit, never "
         "put words in their mouth or repeat what they say in the points. Leave both empty when nothing fits.\n"
@@ -193,7 +194,8 @@ def load_facts() -> list[dict]:
 
 
 def openers_menu() -> str:
-    hooks = [f"- hook_clip_id {c['id']} ({c['category']}, {c['seconds']:.0f}s): {c['description'] or 'no description'}"
+    hooks = [f"- hook_clip_id {c['id']} ({c['category']}, {c['seconds']:.0f}s, "
+             f"{'HAS its own on-screen text' if c['own_text'] else 'no text of its own'}): {c['description'] or 'no description'}"
              for c in assets.hook_clips()]
     people = [f"- person_clip_id {c['id']} ({c.get('speaker') or c['credit'] or 'unknown'}, plays {c['end'] - c['start']:.0f}s"
               f"{', tags ' + ', '.join(c['tags']) if c.get('tags') else ''}): \"{c['transcript'][:400]}\""

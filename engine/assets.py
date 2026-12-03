@@ -55,7 +55,8 @@ def _r2(rel: str) -> Path:
 def hook_clips() -> list[dict]:
     """Hook clips the team uploaded, with what happens in each (the writer picks one that fits the hook)."""
     return [{"id": u["id"], "file": "r2/" + u["file_key"], "seconds": u["meta"].get("seconds", 5),
-             "audio": u["meta"].get("audio", False), "category": u["category"], "description": u.get("description") or ""}
+             "audio": u["meta"].get("audio", False), "own_text": bool(u["meta"].get("own_text")),
+             "category": u["category"], "description": u.get("description") or ""}
             for u in uploads("hook_clip")]
 
 

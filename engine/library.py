@@ -99,6 +99,7 @@ def process(limit: int = 20) -> int:
                     done = prepare_clip(item, src, tmp)
                 else:
                     raise ValueError(f"unknown kind {item['kind']}")
+            done["meta"] = {**(item.get("meta") or {}), **done["meta"]}  # keep what the team set (e.g. own_text)
             db.update("media_items", {"id": f"eq.{item['id']}"}, {**done, "status": "ready", "error": None})
             storage.delete(item["raw_key"])
             print(f"library: {item['kind']}/{item['category']} {item.get('name')} ready")
