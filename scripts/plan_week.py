@@ -14,7 +14,7 @@ import anthropic
 from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
 from anthropic.types.messages.batch_create_params import Request
 
-from engine import content, db, llm, planner, telegram
+from engine import activity, content, db, llm, planner, telegram
 from engine.config import ROOT, env, load_accounts
 
 
@@ -75,6 +75,7 @@ def main() -> None:
            f"across {len(accounts)} accounts ({len(requests)} AI requests). I'll report when they're written.")
     print(msg)
     telegram.send_message(msg)
+    activity.log("plan", msg)
 
 
 if __name__ == "__main__":

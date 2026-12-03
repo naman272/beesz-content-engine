@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 import anthropic
 
-from engine import checks, content, db, llm, planner, telegram
+from engine import activity, checks, content, db, knowledge, llm, planner, telegram
 from engine.config import env, load_accounts
 
 
@@ -23,7 +23,11 @@ def check(post: dict, group: dict, avoid: list[str]) -> list[str]:
     doc = group.get("doc")
     if not doc:
         return checks.check_post(post, group["format"], avoid)
-    problems = checks.check_post(post, group["format"], avoid, source_texts=doc["texts"], promo=doc["kind"] == "promo")
+    # Figures may come from the source doc or from knowledge-bank facts the post cites
+    facts = {f["id"]: f["fact"] for f in content.load_facts()}
+    cited = [facts[f] for f in post.get("facts_used") or [] if f in facts]
+    problems = checks.check_post(post, group["format"], avoid, source_texts=doc["texts"] + cited,
+                                 promo=doc["kind"] == "promo")
     if doc["kind"] == "india_admin" and post.get("slides"):
         if len(post["slides"]) > 5:
             problems.append(f"India guide too long: {len(post['slides'])} slides (max 5)")
@@ -80,7 +84,7 @@ def collect(client, row: dict, cfg: dict) -> str:
             queued += 1
 
     for start in range(0, len(rows), 200):
-        db.insert("posts", rows[start:start + 200])
+        knowledge.record_usage(db.insert("posts", rows[start:start + 200]))
     db.update("batches", {"id": f"eq.{row['id']}"}, {
         "status": "collected", "collected_at": datetime.now(timezone.utc).isoformat(),
         "usage": {"cost_usd": round(cost, 3), "queued": queued, "rewritten": rewritten,
@@ -98,6 +102,7 @@ def main() -> None:
         if report:
             print(report)
             telegram.send_message(report)
+            activity.log("collect", report)
         else:
             print(f"batch {row['provider_id']} still processing")
 

@@ -14,7 +14,7 @@ from statistics import median
 import anthropic
 import yaml
 
-from engine import checks, content, db, llm, produce, telegram
+from engine import activity, checks, content, db, llm, produce, telegram
 from engine.config import ROOT, env, load_accounts
 
 NOW = datetime.now(timezone.utc)
@@ -225,6 +225,7 @@ def main() -> None:
     report = "\n".join(lines)
     print(report)
     telegram.send_message(report)
+    activity.log("review", report)
 
     if not this_week:
         return

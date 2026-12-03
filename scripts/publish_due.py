@@ -4,7 +4,7 @@ Run: python -m scripts.publish_due
 """
 from datetime import datetime, timedelta, timezone
 
-from engine import db, instagram, storage, telegram
+from engine import activity, db, instagram, storage, telegram
 
 STALE_HOURS = 12  # don't publish posts that are more than this late (avoids bursts after an outage)
 USAGE_PAUSE = 75  # stop publishing this run once Meta reports this % of the hourly allowance used
@@ -25,6 +25,8 @@ def main() -> None:
             break
         if datetime.fromisoformat(row["scheduled_at"]) < now - timedelta(hours=STALE_HOURS):
             db.update("posts", {"id": f"eq.{row['id']}"}, {"status": "failed", "error": "missed its slot"})
+            activity.log("publish", f"Missed its slot: {row['hook']}", status="failed",
+                         account_id=row["account_id"], post_id=row["id"])
             continue
         urls = [storage.public_url(k) for k in row["media_keys"]]
         try:
@@ -47,6 +49,8 @@ def main() -> None:
                 "published_at": datetime.now(timezone.utc).isoformat(),
             })
             print(f"published: {row['account_id']} {row['format']} {result['permalink']}")
+            activity.log("publish", f"Published {row['format']}: {row['hook']}", account_id=row["account_id"],
+                         post_id=row["id"], detail={"permalink": result["permalink"]})
             published += 1
             if row.get("kind") == "news":
                 telegram.send_message(f"📰 News post live: \"{row['hook']}\"\n{result['permalink']}")
@@ -59,6 +63,8 @@ def main() -> None:
             db.update("posts", {"id": f"eq.{row['id']}"}, {"status": "failed", "error": f"publish: {e}"[:1000]})
             failures.append(f"{row['account_id']} {row['format']} {row['hook']!r}: {e}")
             print(f"FAILED: {row['id']}: {e}")
+            activity.log("publish", f"Publish failed: {row['hook']} ({str(e)[:200]})", status="failed",
+                         account_id=row["account_id"], post_id=row["id"])
     if failures:
         telegram.send_message("⚠️ Publish failures:\n" + "\n".join(failures)[:3500])
     if paused:

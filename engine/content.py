@@ -125,6 +125,9 @@ HARD RULES
   List the ids of facts you used in facts_used. If the fact sheet has nothing relevant,
   keep the advice general: no names, no statistics, no money figures. Counting numbers
   like "5 mistakes" or "step 3" are fine.
+- USE THE FACT SHEET whenever an item fits the post: real programs, amounts, deadlines, tools, repos and numbers
+  make a post far better than general advice. Copy figures exactly as the fact states them, and name where a
+  figure comes from in the caption (e.g. "Source: AWS Activate page"). Never stretch a fact beyond what it says.
 - NEVER invent stories, people, founders, companies, case studies, quotes or testimonials. No "Imagine Maya..."
   characters. Real stories only come from provided sources. Keep advice concrete: steps, scripts, checklists.
 - No guarantees ("guaranteed", "will get you funded", "100%").
@@ -173,8 +176,10 @@ FACT SHEET
 
 
 def load_facts() -> list[dict]:
+    """The hand-kept fact sheet plus the knowledge bank (verified research and items people added)."""
+    from engine import knowledge
     data = yaml.safe_load((ROOT / "config" / "facts.yaml").read_text()) or {}
-    return data.get("facts") or []
+    return (data.get("facts") or []) + knowledge.as_facts()
 
 
 def system_prompt() -> str:

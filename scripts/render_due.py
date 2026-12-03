@@ -6,7 +6,7 @@ import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 
-from engine import db, produce, telegram
+from engine import activity, db, produce, telegram
 from engine.config import load_accounts
 
 
@@ -30,6 +30,9 @@ def main() -> None:
     if failures:
         telegram.send_message("⚠️ Render failures:\n" + "\n".join(failures)[:3500])
     print(f"rendered {len(due) - len(failures)}/{len(due)}")
+    if due:
+        activity.log("render", f"Rendered {len(due) - len(failures)}/{len(due)} posts",
+                     status="failed" if failures else "ok", detail={"failures": failures[:20]} if failures else None)
 
 
 if __name__ == "__main__":

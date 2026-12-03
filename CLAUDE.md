@@ -75,6 +75,21 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   promo. Replymaxxing promo ran 12-25 Nov 2026, stopped by the owner (no promo active).
 - Changes to content strategy go through the owner; a 1-week hook test ran 28 Oct - 3 Nov.
 
+## Knowledge bank, research and website (from 3 Dec 2026)
+- Owner's direction: content was generic; posts should carry real facts and figures. `knowledge` table (supabase/004_knowledge.sql)
+  holds anything a founder needs (money open now, playbooks with numbers, tools, free repos, news, anything else; free-form tags).
+- `scripts/research_week` (in the Sunday workflow, before the review/plan): Opus + web search in 8 tracks (`engine/research.py`),
+  ~50 items/week, global scope, steered by our recent winners' topics. Every AI fact needs a source + exact quote;
+  `research.verify` fetches the page (GitHub API for repo stats), drops unsupported facts and rewrites unsupported titles;
+  failing items are stored as `rejected`. Human-added items (website) are trusted as given.
+- Usable bank items (verified AI or human, not expired) join the fact sheet as `kb-<id>` (`engine/knowledge.py`), so every
+  format can cite them; checks require figures to match the cited facts; captions name the source. `post_knowledge` records
+  which posts used which items. Posts without a relevant item are written as before.
+- `activity` table: every job logs what it did (`engine/activity.py`), shown in the website feed.
+- Website: Next.js in `web/` (Vercel, project root `web`), pages Dashboard / Posts / Knowledge bank / Activity. Login by email
+  magic link (Supabase Auth) limited to `ALLOWED_EMAILS`; data read server-side with the service key. Local preview:
+  `.claude/launch.json` "dashboard" with `AUTH_DISABLED=1` in `web/.env.local`.
+
 ## Known gotchas
 - Meta app rate limit: publishing pauses at 75% usage and retries next hour; a post is recorded as
   published as soon as `media_publish` succeeds; retries check for an already-live duplicate.

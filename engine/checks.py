@@ -136,6 +136,11 @@ def check_post(post: dict, fmt: str = "carousel", recent_hooks: list[str] = (),
             problems.append(f"cites unknown facts: {sorted(unknown)}")
         if FACT_NUMBER.search(_all_text(post)) and not post["facts_used"]:
             problems.append("uses money/percent figures without a fact sheet source")
+        elif post["facts_used"] and not unknown:
+            facts = {f["id"]: f["fact"] for f in load_facts()}
+            missing = _ungrounded_numbers(post, [" ".join(facts[i] for i in post["facts_used"])])
+            if missing:
+                problems.append(f"numbers not in the cited facts: {missing[:5]}")
 
     for old in recent_hooks:
         if SequenceMatcher(None, post["hook"].lower(), old.lower()).ratio() >= SIMILAR:

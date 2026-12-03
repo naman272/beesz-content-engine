@@ -15,7 +15,7 @@ from pathlib import Path
 import anthropic
 import requests
 
-from engine import content, db, llm, telegram
+from engine import activity, content, db, llm, telegram
 from engine.config import env
 from engine.sources import fetch_text
 
@@ -180,6 +180,7 @@ def main() -> None:
     for group in groups.values():
         try:
             handle(group)
+            activity.log("inbox", "Analysed a reference you sent on Telegram")
         except Exception as e:
             print(f"failed on message {group[0].get('message_id')}: {e}")
             reply(group[0], f"⚠️ Couldn't analyse this one ({type(e).__name__}). Try sending screenshots or the video file.")

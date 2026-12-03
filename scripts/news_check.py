@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
-from engine import checks, db, news, telegram
+from engine import activity, checks, db, news, telegram
 from engine.config import load_accounts
 
 MAX_SCORED_PER_RUN = 60
@@ -105,6 +105,8 @@ def main() -> None:
         telegram.send_message(f"📰 News post queued for @{account['handle']} ({fmt}, score {item['score']}/10)\n"
                               f"\"{post['hook']}\"\nWhy: {item['takeaway']}\n{item['url']}")
         print(f"  queued for {account_id}: {post['hook']}")
+        activity.log("news", f"News post queued: {post['hook']}", account_id=account_id, post_id=row["id"],
+                     detail={"url": item["url"]})
     _output(created)
 
 

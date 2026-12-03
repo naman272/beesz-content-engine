@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 
-from engine import db, instagram, storage, telegram
+from engine import activity, db, instagram, storage, telegram
 from engine.config import load_accounts
 
 WINNER_VIEWS = 1000
@@ -94,6 +94,8 @@ def find_winners(rows: list[dict]) -> list[dict]:
 
 def send_winner(r: dict) -> None:
     p = r["post"]
+    activity.log("winner", f"Winner: {r['views']} views in {r['hours_live']:.0f}h: {p['hook']}",
+                 account_id=p["account_id"], post_id=p["id"])
     telegram.send_message(f"🏆 Winner on @{HANDLES[p['account_id']]}: {r['views']} views in {r['hours_live']:.0f}h\n"
                           f"\"{p['hook']}\" ({p['format']}, {p['hook_type']})\n{p['permalink']}\n"
                           "Its hook pattern goes into next week's plan automatically.")
@@ -171,6 +173,7 @@ def main() -> None:
         report += "\n⚠️ Nightly steps with errors (others still ran):\n" + "\n".join(problems)
     print(report)
     telegram.send_message(report)
+    activity.log("nightly", report, status="failed" if problems else "ok")
     if problems:
         raise SystemExit(1)  # keep the run marked failed in GitHub so it's visible
 

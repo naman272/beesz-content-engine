@@ -37,6 +37,9 @@ def run(name: str, cmd: list[str], timeout_min: int) -> None:
     except subprocess.TimeoutExpired:
         code = "timeout"
     print(f"=== {name} done ({code}) in {time.time() - started:.0f}s", flush=True)
+    if code != 0:
+        from engine import activity
+        activity.log(name, f"Scheduler task '{name}' ended with {code}", status="failed")
     if name == "news" and code == 0:  # render breaking news right away so it publishes on the next pass
         run("render-news", ["python", "-m", "scripts.render_due", "--hours", "1"], 20)
 
