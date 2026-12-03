@@ -16,7 +16,6 @@ export default function UploadMedia({ kind, categories }: { kind: string; catego
   const router = useRouter();
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
-  const [ownText, setOwnText] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,9 +30,9 @@ export default function UploadMedia({ kind, categories }: { kind: string; catego
       for (const [i, f] of files.entries()) {
         done.push({ key: await uploadFile(f, `library:${kind}`, (p) => setStatus(`Uploading ${i + 1}/${files.length} (${f.name}): ${p}%`)), name: f.name });
       }
-      const n = await registerMedia(kind, category, done, description, ownText);
+      const n = await registerMedia(kind, category, done, description);
       setStatus(`Uploaded ${n}. Ready to use in about 10 minutes.`);
-      setFiles([]); setDescription(""); setOwnText(false);
+      setFiles([]); setDescription("");
       (e.target as HTMLFormElement).reset();
       router.refresh();
     } catch (err) {
@@ -56,12 +55,8 @@ export default function UploadMedia({ kind, categories }: { kind: string; catego
           <label style={{ marginTop: 10 }}>What happens in this hook clip?</label>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3}
             placeholder={"e.g. Text on screen: \"look at what's in the water\". A woman pushes a big ice ball off a dam; it ends mid-splash before you see anything."} />
-          <label className="row small" style={{ marginTop: 10, gap: 8, alignItems: "center" }}>
-            <input type="checkbox" checked={ownText} onChange={(e) => setOwnText(e.target.checked)} style={{ width: "auto" }} />
-            Has its own text on screen (keep it as the hook)
-          </label>
           <p className="small muted" style={{ margin: "4px 0 0" }}>
-            With its own text, the clip plays untouched and that text is the hook. Without, our hook line goes over it.
+            Mention any text already on the clip. It always plays untouched (no hook line of ours on it), then the points pay it off.
             Applies to every file in this upload.
           </p>
         </>

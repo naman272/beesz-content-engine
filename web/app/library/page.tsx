@@ -69,10 +69,6 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                       <input type="hidden" name="id" value={m.id} />
                       <div><label>What happens in it</label>
                         <textarea name="description" defaultValue={m.description || ""} rows={3} /></div>
-                      <label className="row small" style={{ gap: 8, alignItems: "center" }}>
-                        <input type="checkbox" name="own_text" defaultChecked={!!m.meta?.own_text} style={{ width: "auto" }} />
-                        Has its own text on screen (keep it as the hook)
-                      </label>
                       <div className="row small"><SubmitButton busy="Saving…">Save</SubmitButton></div>
                     </form>
                   ) : null}

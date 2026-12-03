@@ -126,8 +126,8 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   `library` task (`engine/library.py`, every 10 min) prepares them into `library/...` and marks `media_items` (supabase/010) ready;
   `engine/assets.py` mixes ready uploads into every pick right away (paths `r2/<key>`, cached in `media_cache/`).
 - Openers in reaction Reels (3 Dec 2026, owner: "fine for now, work on it later"): `hook_clip_id` = an uploaded hook clip plays
-  untouched and its OWN on-screen text is the hook (our hook line is not shown; point 1 pays off the tease) when the
-  team ticked 'has its own text' (meta.own_text); otherwise our hook line goes over it like a reaction face;
+  untouched with its own sound and any text of its own; our hook line is NEVER drawn on a hook clip (owner, 4 Dec 2026:
+  it kills the anticipation and hides the video); point 1 pays it off;
   `person_clip_id` = a clip-stock person plays after the hook with their voice, Whisper subtitles and a "clip: @page" tag,
   caption gets "🎙 Clip: <credit>" (publish_due). The writer picks them only when they fit; the reaction face stays the default.
   Person clips not yet tested with a real clip (stock was empty).

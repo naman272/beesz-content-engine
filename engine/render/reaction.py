@@ -76,9 +76,9 @@ def render_flash(post: dict, account: dict, clip: dict, music: Path, out: Path) 
 
 def render(post: dict, account: dict, clip: dict, backgrounds: list[dict], music: Path, out: Path,
            site_clip: Path | None = None, link: str | None = None, hook_clip: bool = False,
-           own_text: bool = False, person: dict | None = None) -> Path:
-    """clip: the reaction face, or an uploaded hook clip (hook_clip=True, plays to its end with its own sound;
-    own_text=True: the clip's own on-screen text is the hook, so ours isn't drawn over it).
+           person: dict | None = None) -> Path:
+    """clip: the reaction face, or an uploaded hook clip (hook_clip=True: plays untouched to its end with its own
+    sound; our hook line is never drawn over it, owner's call, it kills the anticipation and hides the video).
     person: a clip-stock entry (file, start, end, credit) played right after the hook with the person's voice,
     subtitles and a credit tag. backgrounds: one per point. site_clip/link: for promos, a screen capture of the
     site shown before the closing card, which points to the link in bio."""
@@ -117,7 +117,7 @@ def render(post: dict, account: dict, clip: dict, backgrounds: list[dict], music
     clip_secs = secs[0]
     opener = add("-t", f"{clip_secs:.2f}", "-i", str(assets.reaction_path(clip)))
     f.append(f"[{opener}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{norm}[r]")
-    if hook_clip and own_text:  # untouched: the clip's own text is the hook
+    if hook_clip:  # untouched, no hook line of ours
         f.append(f"[r]{norm}[s0]")
     else:
         hook_png = add("-loop", "1", "-t", f"{secs[0]:.2f}", "-framerate", str(FPS), "-i", str(pngs[0]))
