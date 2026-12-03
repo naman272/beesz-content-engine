@@ -18,3 +18,8 @@ export async function readObject(key: string): Promise<Buffer> {
   const res = await s3.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET, Key: key }));
   return Buffer.from(await res.Body!.transformToByteArray());
 }
+
+export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<string> {
+  await s3.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET, Key: key, Body: body, ContentType: contentType }));
+  return `${process.env.R2_PUBLIC_URL!.replace(/\/$/, "")}/${key}`;
+}

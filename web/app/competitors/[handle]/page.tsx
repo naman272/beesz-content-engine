@@ -4,7 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { creatorDetail, type CompetitorReel } from "@/lib/data";
 import { ACCOUNTS, HANDLE } from "@/lib/accounts";
 import { n, when } from "@/lib/format";
-import { recreate, saveAnalysis, saveSummary } from "../actions";
+import { recreate, refreshCreator, saveAnalysis, saveSummary } from "../actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,13 @@ export default async function CreatorPage({ params }: { params: Promise<{ handle
   return (
     <main>
       <p className="small"><Link href="/competitors">← Competitors</Link></p>
-      <h1>@{creator.handle}</h1>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+        <h1>@{creator.handle}</h1>
+        <form action={refreshCreator}>
+          <input type="hidden" name="handle" value={creator.handle} />
+          <SubmitButton busy="Fetching Reels…">↻ Fetch Reels now</SubmitButton>
+        </form>
+      </div>
       <p className="muted small" style={{ marginTop: -6 }}>
         {creator.name ? `${creator.name} · ` : ""}{n(creator.followers)} followers · {analysed}/{reels.length} Reels analysed ·{" "}
         {creator.last_checked ? `refreshed ${when(creator.last_checked)}` : "fetching Reels (within the hour)"} ·{" "}

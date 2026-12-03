@@ -4,6 +4,7 @@ import { competitorOverview } from "@/lib/data";
 import { HANDLE } from "@/lib/accounts";
 import { n, when } from "@/lib/format";
 import { addCreator, removeCreator, retry } from "./actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function CompetitorsPage() {
                 <tr key={c.handle}>
                   <td><Link href={`/competitors/${c.handle}`}><b>@{c.handle}</b></Link>
                     {c.status === "invalid" ? <div className="small down">Instagram can&apos;t read this account (personal or private). Only creator/business accounts work.</div>
-                      : !c.last_checked ? <div className="small muted">fetching Reels (within the hour)</div> : null}</td>
+                      : !c.last_checked ? <div className="small muted">no Reels yet: open it and click Fetch Reels now</div> : null}</td>
                   <td className="num">{n(c.followers)}</td>
                   <td className="num">{c.analysed}/{c.reels}</td>
                   <td className="small">{c.summary_at ? <span className="up">written</span> : <span className="muted">not yet</span>}</td>
@@ -45,7 +46,7 @@ export default async function CompetitorsPage() {
           <h2>Add a creator</h2>
           <label>Instagram handle or profile link</label><input name="handle" required placeholder="@creator" />
           <label>Why (optional)</label><input name="why" placeholder="founder audience, breakdown Reels go viral" />
-          <div style={{ marginTop: 14 }}><button type="submit">Add</button></div>
+          <div style={{ marginTop: 14 }}><SubmitButton busy="Adding and fetching Reels…">Add and fetch Reels</SubmitButton></div>
         </form>
       </div>
 

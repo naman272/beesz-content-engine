@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ACCOUNTS } from "@/lib/accounts";
+import { fetchCreator } from "@/lib/instagram";
+import { redirect } from "next/navigation";
 
 const text = (form: FormData, k: string) => String(form.get(k) || "").trim();
 const now = () => new Date().toISOString();
@@ -63,6 +65,17 @@ export async function addCreator(form: FormData): Promise<void> {
     status: "active", error: null, last_checked: null }, { onConflict: "handle" });
   if (error) throw new Error(error.message);
   await db.from("activity").insert({ kind: "competitors", summary: `${email} added creator @${handle}` });
+  await fetchCreator(handle).catch(() => 0);  // the hourly job retries if Instagram fails now
+  revalidatePath("/competitors");
+  redirect(`/competitors/${handle}`);
+}
+
+/** "Fetch Reels now" on a creator's page. */
+export async function refreshCreator(form: FormData): Promise<void> {
+  await requireUser();
+  const handle = text(form, "handle");
+  await fetchCreator(handle);
+  revalidatePath(`/competitors/${handle}`);
   revalidatePath("/competitors");
 }
 
