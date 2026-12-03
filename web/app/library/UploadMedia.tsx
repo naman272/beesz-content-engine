@@ -9,7 +9,7 @@ const HINT: Record<string, string> = {
   background: "Photos and images used behind carousels and Reels. Cropped to fit automatically.",
   music: "Background music. Name files \"Title - Artist\" if you want credits. A 60s segment is kept.",
   reaction: "A face reacting (shocked, skeptical, excited…). Shown under the hook. First 15s kept.",
-  hook_clip: "A short opening clip that grabs attention before the points. First 15s kept.",
+  hook_clip: "A short attention-grabbing clip, played untouched (its own text is the hook) before our points. First 15s kept.",
 };
 
 export default function UploadMedia({ kind, categories }: { kind: string; categories: string[] }) {
@@ -53,8 +53,8 @@ export default function UploadMedia({ kind, categories }: { kind: string; catego
         <>
           <label style={{ marginTop: 10 }}>What happens in this hook clip?</label>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3}
-            placeholder="e.g. A man slams a laptop shut and walks out of an office. Fits hooks about quitting, burnout, firing." />
-          <p className="small muted" style={{ margin: "4px 0 0" }}>Used to match the clip to the right hook line. Applies to every file in this upload.</p>
+            placeholder={"e.g. Text on screen: \"look at what's in the water\". A woman pushes a big ice ball off a dam; it ends mid-splash before you see anything."} />
+          <p className="small muted" style={{ margin: "4px 0 0" }}>Include any text already on the clip: we keep it, it is the hook, and our points come right after the clip. Applies to every file in this upload.</p>
         </>
       ) : null}
       <label className="ghostbtn" style={{ width: "100%", height: 44, marginTop: 12, opacity: busy ? 0.6 : 1 }}>

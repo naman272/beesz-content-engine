@@ -10,8 +10,11 @@ STALE_HOURS = 12  # don't publish posts that are more than this late (avoids bur
 USAGE_PAUSE = 75  # stop publishing this run once Meta reports this % of the hourly allowance used
 
 
-def caption(post: dict) -> str:
-    return post["caption"] + "\n\n" + " ".join(f"#{h.lstrip('#')}" for h in post["hashtags"])
+def caption(post: dict, used: dict | None = None) -> str:
+    """used: the post's assets; a clip from the clip stock is always credited to where it came from."""
+    credit = (used or {}).get("clip_credit")
+    text = post["caption"] + (f"\n\n🎙 Clip: {credit}" if credit and credit not in post["caption"] else "")
+    return text + "\n\n" + " ".join(f"#{h.lstrip('#')}" for h in post["hashtags"])
 
 
 def main() -> None:
@@ -32,7 +35,7 @@ def main() -> None:
         try:
             # A retried post may already be live (e.g. throttled after publishing); never post it twice
             if row.get("error"):
-                live = instagram.find_live(row["account_id"], caption(row["content"]))
+                live = instagram.find_live(row["account_id"], caption(row["content"], row.get("assets")))
                 if live:
                     db.update("posts", {"id": f"eq.{row['id']}"}, {
                         "status": "published", "ig_media_id": live["id"], "permalink": live["permalink"],
@@ -41,9 +44,9 @@ def main() -> None:
                     published += 1
                     continue
             if row["format"] == "carousel":
-                result = instagram.publish_carousel(row["account_id"], urls, caption(row["content"]))
+                result = instagram.publish_carousel(row["account_id"], urls, caption(row["content"], row.get("assets")))
             else:
-                result = instagram.publish_reel(row["account_id"], urls[0], caption(row["content"]))
+                result = instagram.publish_reel(row["account_id"], urls[0], caption(row["content"], row.get("assets")))
             db.update("posts", {"id": f"eq.{row['id']}"}, {
                 "status": "published", "ig_media_id": result["id"], "permalink": result["permalink"],
                 "published_at": datetime.now(timezone.utc).isoformat(),

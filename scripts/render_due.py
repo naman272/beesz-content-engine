@@ -22,6 +22,10 @@ def main() -> None:
             keys = produce.upload(row["id"], files)
             db.update("posts", {"id": f"eq.{row['id']}"}, {"status": "ready", "assets": used, "media_keys": keys})
             shutil.rmtree(produce.WORK / row["id"], ignore_errors=True)
+            if used.get("person_clip"):  # clip stock usage, shown on the website
+                c = db.select("clips", {"id": f"eq.{used['person_clip']}"}, columns="used_count", limit=1)
+                if c:
+                    db.update("clips", {"id": f"eq.{used['person_clip']}"}, {"used_count": (c[0]["used_count"] or 0) + 1})
             print(f"ready: {row['account_id']} {row['format']} {row['hook']!r}")
         except Exception as e:
             db.update("posts", {"id": f"eq.{row['id']}"}, {"status": "failed", "error": f"render: {e}"[:1000]})

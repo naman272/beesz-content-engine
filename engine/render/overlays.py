@@ -39,6 +39,13 @@ html, body { width: %(W)spx; height: %(H)spx; background: transparent; }
 .hint { position: absolute; top: 760px; left: 50%%; transform: translateX(-50%%); white-space: nowrap; color: #fff;
   font-family: '%(body)s', sans-serif; font-size: 42px; font-weight: 700; background: rgba(0,0,0,.6);
   padding: 14px 30px; border-radius: 999px; }
+/* real person from the clip stock: subtitles + who said it */
+.sub { position: absolute; bottom: 470px; left: 70px; right: 70px; text-align: center; }
+.sub span { display: inline; font-size: 72px; color: #fff; line-height: 1.25;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 6px 24px rgba(0,0,0,.8); }
+.credit { position: absolute; top: 150px; left: 50%%; transform: translateX(-50%%); white-space: nowrap; color: #fff;
+  font-family: '%(body)s', sans-serif; font-size: 38px; font-weight: 700; background: rgba(0,0,0,.55);
+  padding: 12px 28px; border-radius: 999px; }
 .handle { position: absolute; bottom: 230px; width: 100%%; text-align: center; color: #fff;
   font-family: '%(body)s', sans-serif; font-size: 34px; font-weight: 600; opacity: .85;
   text-shadow: 0 2px 12px rgba(0,0,0,.6); }
@@ -60,6 +67,14 @@ def scene_layer(text: str, index: int, total: int, handle: str) -> str:
       <div class="count">{index}/{total}</div>
       <div class="line heading fit" data-max="84" data-min="48">{_text(text)}</div>
       <div class="bar"></div></div><div class="handle">@{handle}</div></div>"""
+
+
+def subtitle_layer(text: str) -> str:
+    return f'<div class="layer"><div class="sub"><span class="heading">{_text(text)}</span></div></div>'
+
+
+def credit_layer(credit: str) -> str:
+    return f'<div class="layer"><div class="credit">{_text(credit)}</div></div>'
 
 
 def cta_layer(text: str, handle: str, link: str | None = None) -> str:

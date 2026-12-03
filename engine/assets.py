@@ -32,7 +32,7 @@ CACHE = ROOT / "media_cache"
 def _ready_uploads() -> tuple:
     try:
         from engine import db
-        return tuple(db.select("media_items", {"status": "eq.ready"}, columns="id,kind,category,file_key,file_v_key,meta"))
+        return tuple(db.select("media_items", {"status": "eq.ready"}, columns="id,kind,category,description,file_key,file_v_key,meta"))
     except Exception:  # table missing or Supabase unreachable: the bundled library still works
         return ()
 
@@ -50,6 +50,47 @@ def _r2(rel: str) -> Path:
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(storage.download(key))
     return local
+
+
+def hook_clips() -> list[dict]:
+    """Hook clips the team uploaded, with what happens in each (the writer picks one that fits the hook)."""
+    return [{"id": u["id"], "file": "r2/" + u["file_key"], "seconds": u["meta"].get("seconds", 5),
+             "audio": u["meta"].get("audio", False), "category": u["category"], "description": u.get("description") or ""}
+            for u in uploads("hook_clip")]
+
+
+def hook_clip(clip_id: str) -> dict | None:
+    return next((c for c in hook_clips() if c["id"] == clip_id), None)
+
+
+PERSON_MAX = 12.0  # seconds of a stock clip used after the hook, unless the team set a range
+
+
+@cache
+def _stock() -> tuple:
+    try:
+        from engine import db
+        return tuple(db.select("clips", {"status": "eq.active", "transcript": "not.is.null"},
+                               columns="id,file_key,credit,source_handle,speaker,tags,transcript,seconds,start_s,end_s"))
+    except Exception:  # table missing or Supabase unreachable
+        return ()
+
+
+def stock_clips() -> list[dict]:
+    """Clip stock: real people talking (supabase/009), with the part we use and who to credit."""
+    out = []
+    for c in _stock():
+        if not c.get("seconds") or c["transcript"].startswith("(no speech"):
+            continue
+        start = float(c.get("start_s") or 0)
+        end = float(c["end_s"]) if c.get("end_s") else min(float(c["seconds"]), start + PERSON_MAX)
+        out.append({**c, "file": "r2/" + c["file_key"], "start": start, "end": end,
+                    "credit": c.get("credit") or (f"@{c['source_handle']}" if c.get("source_handle") else "")})
+    return out
+
+
+def stock_clip(clip_id: str) -> dict | None:
+    return next((c for c in stock_clips() if c["id"] == clip_id), None)
 
 
 def hook_clip_categories() -> list[str]:

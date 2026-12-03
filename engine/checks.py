@@ -79,6 +79,14 @@ def check_post(post: dict, fmt: str = "carousel", recent_hooks: list[str] = (),
             _too_long(problems, f"slide {i} body", s["body"], limits["slide_body"])
     elif fmt in ("reaction", "animated"):
         lo, hi = (3, 4) if fmt == "reaction" else (3, 3)
+        if fmt == "reaction":
+            from engine import assets
+            if post.get("hook_clip_id") and not assets.hook_clip(post["hook_clip_id"]):
+                problems.append("hook_clip_id is not one of the hook clips in OPENERS (leave it empty for the face)")
+            if post.get("person_clip_id"):
+                if not assets.stock_clip(post["person_clip_id"]):
+                    problems.append("person_clip_id is not in the clip stock list in OPENERS (leave it empty)")
+                lo, hi = 2, 3  # the person's clip makes the Reel longer
         if not lo <= len(post["points"]) <= hi:
             problems.append(f"needs {lo}-{hi} points, got {len(post['points'])}")
         for i, p in enumerate(post["points"], 1):

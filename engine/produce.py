@@ -56,7 +56,9 @@ def render(post_row: dict, account: dict) -> tuple[list[Path], dict]:
     if fmt == "reaction":
         # Faces are picked by how well they hold viewers (engine/clipstats.py), not rotated: with only 10 clips,
         # rotation forced weaker faces. Remixes may reuse the winning face.
-        clip = assets.pick_reaction(post["reaction"])
+        hook = assets.hook_clip(post.get("hook_clip_id") or "")
+        clip = hook or assets.pick_reaction(post["reaction"])
+        person = assets.stock_clip(post.get("person_clip_id") or "")
         backgrounds = []
         for point in post["points"]:
             bg = assets.pick_background(point["background"], style, avoid)
@@ -69,9 +71,14 @@ def render(post_row: dict, account: dict) -> tuple[list[Path], dict]:
             out.mkdir(parents=True, exist_ok=True)
             site_clip = site.render(link, account, out / "site.mp4")
         video = reaction.render(post, account, clip, backgrounds, assets.path(music["file"]), out / "reel.mp4",
-                                site_clip=site_clip, link=link)
-        return [video], {"backgrounds": [b["file"] for b in backgrounds], "music": music["file"],
-                         "music_credit": f"{music['title']} - {music['artist']}", "reaction": clip["file"]}
+                                site_clip=site_clip, link=link, hook_clip=bool(hook), person=person)
+        used = {"backgrounds": [b["file"] for b in backgrounds], "music": music["file"],
+                "music_credit": f"{music['title']} - {music['artist']}", "reaction": clip["file"]}
+        if hook:
+            used["hook_clip"] = hook["id"]
+        if person:  # the caption credits the page the clip came from (publish_due.caption)
+            used.update(person_clip=person["id"], clip_credit=person["credit"])
+        return [video], used
 
     if fmt == "explainer":
         music = assets.pick_music(post["music_mood"], avoid)
