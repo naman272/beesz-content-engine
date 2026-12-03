@@ -139,6 +139,7 @@ def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], score
         "accounts": {a: {"persona": v["persona"], "content_mix": v.get("content_mix"),
                          "format_mix": v.get("format_mix_next") or v["format_mix"]} for a, v in accounts.items()},
         "formats_in_use": formats,
+        "playbook_now": {k: playbook.text(k) for k in playbook.PROPOSABLE},
     }
     schema = content._obj({
         "diagnosis": {"type": "string"},
@@ -153,6 +154,9 @@ def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], score
         })},
         "flash_vs_reaction": {"type": "string"},
         "writer_notes": {"type": "array", "items": {"type": "string"}},
+        "playbook_changes": {"type": "array", "items": content._obj({
+            "section": {"type": "string", "enum": list(playbook.PROPOSABLE)},
+            "proposed": {"type": "string"}, "why": {"type": "string"}})},
         "mix_changes": {"type": "array", "items": content._obj({
             "account": {"type": "string", "enum": list(accounts)}, "change": {"type": "string"}})},
     })
@@ -171,7 +175,11 @@ def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], score
         "writer's brief, so only things the data supports and only within the current focus.\n"
         "- suggestions: 3-5 ideas to add or change, each tied to evidence, in a format we use now, with one sample angle "
         "we could write right away. No invented stories or characters.\n"
-        "- mix_changes: content_mix/format_mix shifts per account, only if the data clearly supports them.\n\n"
+        "- mix_changes: content_mix/format_mix shifts per account, only if the data clearly supports them.\n"
+        "- playbook_changes: 0-3 edits to the playbook (playbook_now is what every prompt reads today), only where "
+        "this week's numbers clearly show a section is wrong or missing something, e.g. a hook style that now wins or "
+        "flops. Give the whole new text of the section (lists: one item per line), keep its length and plain style, "
+        "and say in why which numbers back it. The team accepts or rejects each one. Most weeks need none.\n\n"
         "DATA:\n" + json.dumps(data, default=str)
     )
     client = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY"))
@@ -264,6 +272,14 @@ def main() -> None:
     msg += ["", "Suggested content to add:"]
     msg += [f"{i}. {s['title']} (@{handles[s['account']]}, {s['format']}): {s['why']}"
             for i, s in enumerate(result["suggestions"], 1)]
+    try:
+        proposed = playbook.propose(result.get("playbook_changes") or [],
+                                    (datetime.now(timezone.utc).date()).isoformat())
+    except Exception as e:  # e.g. table not created yet
+        proposed = 0
+        print(f"playbook proposals not saved: {e}")
+    if proposed:
+        msg += ["", f"📘 {proposed} playbook change(s) suggested: accept or reject them on the website (Playbook page)."]
     if result["mix_changes"]:
         msg += ["", "Suggested mix changes:"] + [f"• @{handles[m['account']]}: {m['change']}" for m in result["mix_changes"]]
     msg += ["", "These learnings go into next week's plan, written right after this review."]

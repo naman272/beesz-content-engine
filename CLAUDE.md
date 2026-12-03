@@ -98,6 +98,17 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   password (owner, 3 Dec 2026): `TEAM_LOGINS` (email:password pairs) and `SESSION_SECRET` in Vercel env, signed cookie (`web/lib/session.ts`); data read server-side with the service key. Local preview:
   `.claude/launch.json` "dashboard" with `AUTH_DISABLED=1` in `web/.env.local`.
 
+## Playbook (from 4 Dec 2026, owner: "a central memory layer" instead of updating prompts)
+- Strategy text (goal, focus, audience, writing style, rules, hooks, CTA, caption, breakdowns, angles, news, research)
+  lives in ONE place that every AI prompt reads (`engine/playbook.py`): the writer, weekly review, angle planner, news
+  scoring, research, Telegram inbox, competitor analysis/copies. Prompts keep only mechanics (format fields, limits).
+- Website "Playbook" page edits it; each save is a new row in `playbook_versions` (supabase/011), the latest wins, the
+  list is the history. `config/playbook.yaml` is the first version (`python -m engine.playbook seed`) and the fallback;
+  once a version is saved, change direction on the website, not in the file. Dials (mixes, posts/day) stay in accounts.yaml.
+- The Sunday review may suggest 0-3 changes to non-owner sections (`playbook.PROPOSABLE`) into `playbook_proposals`;
+  the team accepts (new version) or rejects them on the Playbook page. Goal/focus/audience/rules are owner-only.
+- When the owner changes direction, update the playbook (website), not the prompts.
+
 ## Competitor research (from 3 Dec 2026, owner's design)
 - The TEAM adds the creators (owner, 3 Dec 2026: AI discovery picked mass-audience creators; audience must be founders);
   `discover_new()` exists but isn't scheduled. Each creator's 10 most-viewed Reels (from their last ~100 posts) refresh daily via Instagram

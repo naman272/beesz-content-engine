@@ -1,4 +1,6 @@
 # THE PLAYBOOK: what the content engine is trying to do right now, and how.
+# The team edits it on the website (Playbook page); the latest saved version wins. This file is the first version
+# and the fallback: once a version is saved, edit there, not here (only sections missing from it are read from here).
 # Every AI prompt reads it (the writer, weekly review, angle planner, news scoring, research, Telegram inbox,
 # competitor copies), so a change of direction is made HERE, once, not in the code.
 #
