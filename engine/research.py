@@ -5,6 +5,7 @@ Opus searches the web in a few focused tracks, steered by the topics of our rece
 must carry a source and exact quotes; `verify` fetches the source and keeps the item only if the quotes are
 really there (or the fast model confirms the page supports them). Items people add are trusted as given.
 """
+import io
 import json
 import re
 import time
@@ -42,6 +43,9 @@ TRACKS = {
     "open": "Anything else a startup founder would want to know this week that the other tracks miss: templates, "
             "benchmarks, salary/equity data, legal basics, surveys and reports with numbers. Be specific and useful.",
 }
+
+TRACK_TAG = {"money": "funding", "playbooks": "playbook", "tools": "tool", "repos": "repo", "news": "news",
+             "open": "other"}
 
 ITEM_SCHEMA = {
     "type": "object",
@@ -160,17 +164,49 @@ def _github_stats(url: str) -> str:
         return ""
 
 
+def _pdf_text(data: bytes, max_chars: int = 400_000) -> str:
+    from pypdf import PdfReader
+    try:
+        reader, out, size = PdfReader(io.BytesIO(data)), [], 0
+        for page in reader.pages:
+            out.append(page.extract_text() or "")
+            size += len(out[-1])
+            if size > max_chars:
+                break
+        return "\n".join(out)
+    except Exception:
+        return ""
+
+
 def page_text(url: str) -> str:
     """Main text plus the whole page's visible text (sidebars hold prices, deadlines, star counts), plus
     GitHub API stats for repo links."""
     try:
-        r = requests.get(url, headers=BROWSER_UA, timeout=30)
-        html = r.text if r.status_code == 200 else ""
+        r = requests.get(url, headers=BROWSER_UA, timeout=60)
     except requests.RequestException:
-        html = ""
+        return _github_stats(url)
+    if r.status_code == 200 and (b"%PDF" in r.content[:1024] or "pdf" in r.headers.get("content-type", "")):
+        return _pdf_text(r.content)
+    html = r.text if r.status_code == 200 else ""
     main = trafilatura.extract(html) or "" if html else ""
     full = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style)[^>]*>.*?</\1>", " ", html)))
     return "\n\n".join(x for x in (_github_stats(url), main, full[:20000]) if x)
+
+
+def _relevant(page: str, item: dict, facts: list[dict], width: int = 1500) -> str:
+    """Passages of a long page that mention the facts' numbers or words, capped at ~30k characters."""
+    keys = set()
+    for f in facts:
+        keys |= set(re.findall(r"\d[\d,.]*\d|\d", f.get("claim", "") + " " + f.get("quote", "")))
+    keys = {k for k in keys if len(k) > 1} or set(item["title"].split()[:3])
+    spans = sorted((max(0, m.start() - width), m.end() + width) for k in keys for m in re.finditer(re.escape(k), page))
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    return "\n...\n".join(page[a:b] for a, b in merged)[:30000] or page[:30000]
 
 
 def _norm(s: str) -> str:
@@ -192,6 +228,8 @@ def verify(item: dict) -> tuple[bool, str]:
         return False, "no facts"
     text = _norm(page)
     exact = [bool(f.get("quote")) and _norm(f["quote"]) in text for f in facts]
+    if len(page) > 30000:
+        page = _relevant(page, item, facts)
     if all(exact):
         return True, "all quotes found on the source page"
     verdict = _fast_json(
@@ -209,10 +247,12 @@ def verify(item: dict) -> tuple[bool, str]:
          "required": ["title_supported", "safe_title", "facts", "reason"], "additionalProperties": False})
     judged = {v["index"]: v["supported"] for v in verdict["facts"]}
     kept = [f for n, f in enumerate(facts) if exact[n] or judged.get(n)]
+    if not kept:  # rejected: keep the item as researched so it can be reviewed
+        return False, f"0/{len(facts)} facts supported; {verdict['reason']}"[:300]
     item["facts"] = kept
     if not verdict["title_supported"] and verdict["safe_title"].strip():
         item["title"] = verdict["safe_title"].strip()  # keep the item, minus the claim the page doesn't back
-    ok = bool(kept)
+    ok = True
     return ok, f"{len(kept)}/{len(facts)} facts kept; {verdict['reason']}"[:300]
 
 
@@ -240,17 +280,28 @@ def run(tracks: dict | None = None) -> dict:
             print(f"{track} failed: {e}")
         time.sleep(2)
 
+    saved, verified, save_errors = save(items, week)
+    errors += save_errors
+    return {"found": len(items), "saved": saved, "verified": verified, "cost": round(cost, 2), "errors": errors}
+
+
+def save(items: list[dict], week: str) -> tuple[int, int, list[str]]:
+    """Verifies (unless already checked) and stores items; failures are kept as 'rejected' for review."""
+    errors = []
     saved = verified = 0
     today = date.today().isoformat()
     for item in items:
         expires = _expiry(item.get("expires_at"))
         if expires and expires < today:
             continue
-        try:
-            ok, note = verify(item)
-        except Exception as e:
-            ok, note = False, f"verify failed: {type(e).__name__}"
-        tags = sorted({t.strip().lower() for t in item.get("tags") or [] if t.strip()} | {item["_track"].split("_")[0]})
+        if "_ok" in item:
+            ok, note = item["_ok"], item["_note"]
+        else:
+            try:
+                ok, note = verify(item)
+            except Exception as e:
+                ok, note = False, f"verify failed: {type(e).__name__}"
+        tags = sorted({t.strip().lower() for t in item.get("tags") or [] if t.strip()} | {TRACK_TAG[item["_track"].split("_")[0]]})
         row = {"title": item["title"][:300], "body": item["body"], "facts": item.get("facts") or [], "tags": tags,
                "source_url": item.get("source_url"), "source_name": item.get("source_name"),
                "region": (item.get("region") or "global").lower(), "added_by": "ai", "verified": ok,
@@ -262,4 +313,4 @@ def run(tracks: dict | None = None) -> dict:
             verified += ok
         except Exception as e:
             errors.append(f"save '{item['title'][:40]}': {str(e)[:120]}")
-    return {"found": len(items), "saved": saved, "verified": verified, "cost": round(cost, 2), "errors": errors}
+    return saved, verified, errors
