@@ -13,7 +13,7 @@ from pathlib import Path
 import anthropic
 import requests
 
-from engine import content, llm
+from engine import content, llm, playbook
 from engine.config import env
 
 GRAPH = "https://graph.facebook.com/v26.0"
@@ -171,8 +171,10 @@ comments {reel.get('comments_count')}. Frames attached in time order (first 3 ar
 Caption: {(reel.get('caption') or '(none)')[:2500]}
 Transcript of the audio (auto, may have errors; empty = music only): {transcript[:6000] or '(none)'}
 
+{playbook.strategy()}
+
 We run 5 faceless founder-education accounts (reaction Reels: a stock face-reaction clip, a hook box, then 3 short
-text points over backgrounds, ~12-16s; audience is always founders). Work out:
+text points over backgrounds, ~12-16s). Work out:
 - hook: the exact opening line (spoken or on-screen) that stops the scroll
 - on_screen_text: the text shown on screen, in order
 - script: the full script as delivered (clean up the transcript; translate Hindi/Hinglish parts to English in brackets)

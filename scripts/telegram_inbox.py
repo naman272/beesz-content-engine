@@ -15,7 +15,7 @@ from pathlib import Path
 import anthropic
 import requests
 
-from engine import activity, content, db, llm, telegram
+from engine import activity, content, db, llm, telegram, playbook
 from engine.config import env
 from engine.sources import fetch_text
 
@@ -95,11 +95,11 @@ def analyse(note: str, url: str, caption: str, page_text: str, images: list[Path
     blocks = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                            "data": base64.b64encode(p.read_bytes()).decode()}} for p in images]
     blocks.append({"type": "text", "text": (
-        "The owner of 5 founder-education Instagram accounts sent this as a reference for what kind of content to "
+        f"{playbook.strategy()}\n\n"
+        "The owner of our 5 founder-education Instagram accounts sent this as a reference for what kind of content to "
         "post (frames from a video, or screenshots of carousel slides). Work out the hook (the opening line, cover "
         "slide or on-screen text), the hook style, which of our formats it is "
-        "closest to, why it works, and how we should use the PATTERN (never copy the content) for our audience: "
-        "early-stage founders. Our current posts are reaction Reels (a face or hook clip, the hook, 3 short points, a "
+        "closest to, why it works, and how we should use the PATTERN (never copy the content) for our audience. Our current posts are reaction Reels (a face or hook clip, the hook, 3 short points, a "
         "'send this to...' CTA) and 3-second flash Reels, so say how the pattern fits those.\n"
         f"Owner's note: {note or '(none)'}\nLink: {url or '(uploaded video)'}\nCaption: {caption or '(unavailable)'}\n"
         f"Page text: {page_text[:3000] or '(unavailable)'}\nFrames attached: {len(images)}")})

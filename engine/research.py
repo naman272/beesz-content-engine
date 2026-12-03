@@ -15,7 +15,7 @@ import anthropic
 import requests
 import trafilatura
 
-from engine import db, llm
+from engine import db, llm, playbook
 from engine.config import env
 from engine.sources import BROWSER_UA, _fast_json
 
@@ -68,10 +68,10 @@ ITEM_SCHEMA = {
     "required": ["items"], "additionalProperties": False,
 }
 
-SYSTEM = """You are the research desk for an Instagram content engine whose audience is startup founders (mostly in
-India, many first-time). Your job is to find specific, current, checkable facts that make posts useful, not generic
-advice. The best items carry one striking number or decision a founder would repeat to a friend (what a well-known
-company did and what it cost or earned, money open right now, a tool that replaces a paid one).
+SYSTEM = """You are the research desk for our Instagram content engine.
+{strategy}
+
+Your job is to find specific, current, checkable facts that make posts useful, not generic advice. {research}
 
 Rules:
 - Search the web and open the pages you cite. Only report what a page actually says.
@@ -128,7 +128,8 @@ def research_track(client, track: str, brief: str, winners: list[str], known: li
     for _ in range(MAX_CONTINUES + 1):
         with client.messages.stream(
             model=llm.model_for(fast=False), max_tokens=32000, tools=tools,
-            system=SYSTEM.format(today=date.today().isoformat()),
+            system=SYSTEM.format(today=date.today().isoformat(), strategy=playbook.strategy(),
+                              research=playbook.get('research')),
             output_config={"effort": "medium"}, messages=messages,
         ) as stream:
             msg = stream.get_final_message()

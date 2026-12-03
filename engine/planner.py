@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import anthropic
 
-from engine import content, db, llm, promos, remix
+from engine import content, db, llm, promos, remix, playbook
 from engine.config import env
 
 
@@ -106,11 +106,8 @@ def plan_angles(topic_counts: Counter, avoid: list[str]) -> dict[str, list[str]]
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
         system=content.system_prompt(),
         messages=[{"role": "user", "content": (
-            "Plan next week's advice Reels for 5 Instagram accounts for early-stage founders. List distinct angles "
-            "for each topic below, one line each (an idea, not a hook). Most angles should be a belief many founders "
-            "hold that is wrong or incomplete, which a 'who told you...' Reel can bust with a specific, practical "
-            "answer; the rest a surprising, specific truth founders don't know. Every angle must be something real "
-            "founders face, answerable without inventing stories or numbers. No two angles may overlap, and none may "
+            "Plan next week's advice Reels for our 5 Instagram accounts. List distinct angles for each topic below, "
+            f"one line each (an idea, not a hook). {playbook.get('angles')} No two angles may overlap, and none may "
             f"repeat these recent hooks:\n{avoid_text}\n\nAngles needed:\n{wanted}"
         )}],
     ) as stream:

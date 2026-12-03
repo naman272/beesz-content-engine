@@ -10,7 +10,7 @@ import requests
 import trafilatura
 import yaml
 
-from engine import content, db, llm
+from engine import content, db, llm, playbook
 from engine.config import ROOT, env
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; BeeszNewsBot/1.0)"}
@@ -75,11 +75,9 @@ def score(cfg: dict, items: list[dict], accounts: list[dict]) -> list[dict]:
         "account": {"type": "string", "enum": [a["id"] for a in accounts]},
     })}})
     prompt = (
-        "You pick startup news for Instagram Reels for early-stage founders (mostly in India). Score every story "
-        "1-10: would a founder stop scrolling for it AND learn something they can use? Score higher when the story "
-        "is about a company most Indian founders recognise or has one surprising, checkable fact (a number, a "
-        "reversal, a shutdown, a big bet). Be strict: most stories should score 6 or below; 9-10 only for genuinely "
-        "important or jaw-dropping news with a clear founder lesson.\n\n"
+        f"You pick startup news for our Instagram Reels.\n{playbook.strategy()}\n\n"
+        f"Score every story 1-10. {playbook.get('news')} Be strict: most stories should score 6 or below; 9-10 only "
+        "for genuinely important or jaw-dropping news with a clear founder lesson.\n\n"
         f"ACCEPT:\n{cfg['accept']}\nREJECT:\n{cfg['reject']}\n"
         "takeaway: one line on what founders should learn or do (empty if none). reason: why this score, short.\n"
         f"account: which account's persona fits the story best:\n{personas}\n\nSTORIES:\n{listing}"
