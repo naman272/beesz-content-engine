@@ -1,15 +1,21 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { allowed, authClient } from "@/lib/auth";
+import { checkPassword, COOKIE, MAX_AGE, sign } from "@/lib/session";
 
-export async function sendLink(form: FormData) {
+export async function login(form: FormData) {
   const email = String(form.get("email") || "").trim().toLowerCase();
-  // Same reply either way, so the page doesn't reveal who has access
-  if (allowed(email)) {
-    const h = await headers();
-    const origin = `${h.get("x-forwarded-proto") || "https"}://${h.get("host")}`;
-    await (await authClient()).auth.signInWithOtp({ email, options: { emailRedirectTo: `${origin}/auth/callback`, shouldCreateUser: true } });
+  const password = String(form.get("password") || "");
+  if (!checkPassword(email, password)) {
+    await new Promise((r) => setTimeout(r, 800));  // slow down guessing
+    redirect("/login?error=1");
   }
-  redirect("/login?sent=1");
+  (await cookies()).set(COOKIE, await sign(email), { httpOnly: true, secure: process.env.NODE_ENV === "production",
+    sameSite: "lax", path: "/", maxAge: MAX_AGE });
+  redirect("/");
+}
+
+export async function logout() {
+  (await cookies()).delete(COOKIE);
+  redirect("/login");
 }

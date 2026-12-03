@@ -11,7 +11,6 @@
     "@anthropic-ai/sdk": "1.16.0",
     "@aws-sdk/client-s3": "3.1184.0",
     "@aws-sdk/s3-request-presigner": "3.1184.0",
-    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "exceljs": "4.4.0",
     "mammoth": "1.13.0",
