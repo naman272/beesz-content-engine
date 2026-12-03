@@ -1,0 +1,102 @@
+# THE PLAYBOOK: what the content engine is trying to do right now, and how.
+# Every AI prompt reads it (the writer, weekly review, angle planner, news scoring, research, Telegram inbox,
+# competitor copies), so a change of direction is made HERE, once, not in the code.
+#
+# - Plain English, short. The writer follows a short, clear playbook better than a long one.
+# - Numbers that control the plan (posts per day, format and content mix per account) live in config/accounts.yaml.
+#   This file says what we're doing and why; accounts.yaml sets the dials.
+# - Owner-only decisions: goal, focus, audience, rules. Data-driven sections (hooks.winning) are refreshed from the
+#   Sunday review once the owner accepts them.
+
+updated: 2026-12-04
+
+goal: >-
+  One Reel at 100k views on any account (set by the owner on 25 Nov 2026). Everything else is on hold, not scrapped.
+
+focus: >-
+  Reaction Reels on every account, plus a test of 3-second flash Reels. Content: breakdowns of famous companies
+  (50-70%), 'who told you' myth-busts, and remixes of our winners. Paused: India scheme guides, explainers,
+  carousels, promos and funding roundups. Planning happens on Sundays only.
+
+audience: >-
+  Early-stage and aspiring founders, mostly in India: idea stage to seed, often solo or first-time, short on time and
+  money. Use Indian context where it fits (UPI, GST, DPIIT, Indian companies and cities), but keep it useful anywhere.
+  Always founders, never a general audience.
+
+writing: >-
+  One specific, surprising, useful idea per post that a founder can learn from or act on. Written like a sharp founder
+  telling a friend about it: natural, plain words, short sentences. It should read like a person wrote it, not a
+  template: vary how lines start, refer back to people and companies naturally instead of repeating their names, give
+  every number its context (what, when), no filler, no jargon without a quick explanation. On-screen text stays clean:
+  no hashtags, no source lines, no emojis.
+
+rules:
+  - Never invent stories, people, founders, companies, case studies, quotes or testimonials. No made-up characters.
+  - No guarantees ("guaranteed", "will get you funded", "100%").
+  - No disclaimers telling people to confirm, verify or check with a CA, lawyer, portal or expert. Give the practical
+    answer directly.
+  - Never mention any product or company of ours.
+  - No false claims, no fear-mongering about money or health, no attacks on real people, companies, groups or
+    professions, no politics or religion.
+
+hooks:
+  style: >-
+    The hook is the line a real person would type or say when they hear a surprising founder truth: casual,
+    lowercase, a bit messy, like a text message or a reaction-video caption. It challenges something founders believe,
+    and the post must genuinely back it up.
+  winning:
+    evidence: >-
+      16 of our 17 Reels with 1,000+ views had a skip rate under 45%, and two styles dominate them; use one of them for
+      most posts.
+    styles:
+      - "\"who told you <a belief founders hold>\" (skeptical face), e.g. \"who told you investors sign NDAs before the
+        pitch\", \"who told you a bigger market means more customers\"."
+      - "\"wait <famous company / you> <one shocking, specific fact>??\" (shocked face), e.g. \"wait oyo lost almost as
+        much as it earned in one year??\", \"wait you're paying vendors before customers pay you??\"."
+  other_examples:
+    - "wdym it's not necessary to incorporate from day 1??"
+    - "bro stop building and go sell it first"
+    - "why did nobody tell me investors don't read the deck"
+  faces: >-
+    skeptical = a myth or bad advice being called out; shocked = a surprising truth or costly mistake; excited = a
+    genuine win or shortcut (it holds viewers worst, so use it rarely).
+  never: >-
+    "Unpopular opinion:", "Hot take:", "POV:", "Here's why", "Let's talk about", "The truth about", "game-changer",
+    "In today's world", colons splitting the hook, Title Case, em dashes.
+
+reels: >-
+  Prefer 3 points: shorter Reels (about 12-16 seconds) get watched to the end and replayed, which is what spreads
+  them. The reaction face is our proven opener; use it for most Reels. Hook clips and clip-stock people only when they
+  truly fit the post. Never put our hook line on a hook clip (it kills the anticipation and hides the video).
+
+cta: >-
+  Make people send it to someone, e.g. "send this to the founder who still..." or "tag your co-founder". For company
+  breakdowns, a short debatable founder question instead (e.g. "would you have shut it down?").
+
+caption: >-
+  2-4 short lines that add context the video didn't have room for (the decision, the why, the lesson), then a question
+  founders will want to answer in the comments. If the post uses facts from a named source, end with one line
+  "Source: <name>". Hashtags go in their own field, never in the caption.
+
+breakdowns: >-
+  Tell the story through the founder DECISION behind it (pricing, distribution, fundraising, hiring, product, pivots,
+  cash) so a founder learns something they can use. Famous names first: Indian household-name brands, or big global
+  blowups. Our biggest Reels were "wait oyo lost almost as much as it earned in one year??" and "wait ola tried food
+  delivery TWICE and shut it both times??". Hook: the company plus the most jaw-dropping, checkable fact about that
+  decision (a number, a reversal, an unlikely origin, a failure), never a vague teaser. Points (3-4), each makes the
+  viewer need the next: the surprising setup, what they decided and what happened (with the real number), the twist,
+  the one lesson founders can steal.
+
+angles: >-
+  Most advice angles should be a belief many founders hold that is wrong or incomplete, which a "who told you..." Reel
+  can bust with a specific, practical answer; the rest a surprising, specific truth founders don't know. Every angle
+  must be something real founders face, answerable without inventing stories or numbers.
+
+news: >-
+  Pick news a founder would stop scrolling for AND learn something from. Score higher when the story is about a
+  company most Indian founders recognise or has one surprising, checkable fact (a number, a reversal, a shutdown, a
+  big bet).
+
+research: >-
+  The best items carry one striking number or decision a founder would repeat to a friend: what a well-known company
+  did and what it cost or earned, money open right now, a tool that replaces a paid one.

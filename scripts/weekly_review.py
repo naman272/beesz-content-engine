@@ -14,7 +14,7 @@ from statistics import median
 import anthropic
 import yaml
 
-from engine import activity, checks, content, db, llm, produce, telegram
+from engine import activity, checks, content, db, llm, produce, telegram, playbook
 from engine.config import ROOT, env, load_accounts
 
 NOW = datetime.now(timezone.utc)
@@ -125,15 +125,6 @@ LABELS = {"reel_median_views": "Reel views", "carousel_median_views": "Carousel 
           "followers_gained": "New followers", "save_share_rate": "Saves+shares", "reel_skip_rate_max": "Reel skip"}
 
 
-# What the owner has decided for now (CLAUDE.md "CURRENT FOCUS"); the review works inside it, not against it
-CURRENT_FOCUS = (
-    "Goal: one Reel at 100k views on any account; everything else is on hold, not scrapped. All accounts post reaction "
-    "Reels only, plus a test of 3-second flash Reels (~30%). Content: famous-company breakdowns (50-70%), 'who told you' "
-    "myth-busts and remixes of our winners. India guides, explainers, carousels, promos and funding roundups are paused. "
-    "Audience is always founders, never a general audience. Planning happens on Sundays only."
-)
-
-
 def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], scorecard: dict) -> dict:
     accounts = {a["id"]: a for a in acc_cfg["accounts"]}
     formats = content.active_formats()
@@ -167,7 +158,7 @@ def analyse(acc_cfg: dict, week: int, target: dict, this_week: list[dict], score
     })
     prompt = (
         "You are the growth strategist for 5 faceless Instagram accounts for early-stage founders (mostly in India).\n"
-        f"CURRENT FOCUS (the owner's decision; work inside it): {CURRENT_FOCUS}\n\n"
+        f"The owner's decisions (work inside them, not against them):\n{playbook.strategy()}\n\n"
         "Below is this week's data vs our benchmarks. Answer from the numbers, not general social-media advice, and say "
         "when a sample is too small to conclude anything.\n"
         "- diagnosis: under 5 sentences, including how close we are to 100k (best_views_this_week).\n"

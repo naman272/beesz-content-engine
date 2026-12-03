@@ -7,7 +7,7 @@ import json
 
 import yaml
 
-from engine import assets
+from engine import assets, playbook
 from engine.config import ROOT
 
 TOPICS = {
@@ -56,17 +56,13 @@ FORMAT_GUIDES = {
         "Limits (characters): hook {hook}, cta {cta}, caption {caption}."
     ),
     "reaction": (
-        "REACTION REEL (about 12-16 seconds): an opener (see OPENING below), then 3 short text scenes (4 at most), then "
-        "the cta card. Shorter Reels get watched to the end and replayed, which is what spreads them.\n"
+        "REACTION REEL: an opener (see OPENING below), then 3 short text scenes (4 at most), then the cta card.\n"
         "Points: one line each, read in about 3 seconds. Together they tell one story that pays off the hook, and each "
         "makes the viewer want the next. They follow on from each other like lines of one conversation: introduce a "
         "company or person once, then refer back to them naturally (they, their, the app) instead of repeating the name.\n"
-        "cta: make people send it to someone, e.g. 'send this to the founder who still...' or 'tag your co-founder'.\n"
         "Each point gets its own background category from the menu.\n"
-        "OPENING: by default the reaction face, with the hook written over it (leave hook_clip_id empty); this is our "
-        "proven opener, use it for most Reels. Pick the face that fits the hook: skeptical = a myth or bad advice being "
-        "called out; shocked = a surprising truth or costly mistake; excited = a genuine win or shortcut (it holds "
-        "viewers worst, so use it rarely).\n"
+        "OPENING: by default the reaction face, with the hook written over it (leave hook_clip_id empty); pick the face "
+        "that fits the hook.\n"
         "hook_clip_id (optional): one of our HOOK CLIPS, only when what happens in it fits the post. It plays untouched "
         "with its own sound and any text of its own; our hook line is not shown on it. Point 1 pays it off right away "
         "(e.g. clip text 'look at what's in the water' -> point 1 'zerodha got close to 30% of its accounts from "
@@ -116,58 +112,37 @@ FORMAT_GUIDES = {
     )
 }
 
-SYSTEM_RULES = """You write short Instagram Reels (and the occasional carousel) for faceless accounts that help founders.
+# Strategy (goal, audience, writing style, rules, hooks, CTA, caption) comes from the playbook
+# (config/playbook.yaml via engine/playbook.py); this template only adds the mechanics.
+SYSTEM_RULES = """You write short Instagram Reels for faceless accounts that help founders.
 
-AUDIENCE
-Early-stage and aspiring founders, mostly in India: idea stage to seed, often solo or first-time, short on time
-and money. Use Indian context where it fits (UPI, GST, DPIIT, Indian companies and cities), but keep it useful anywhere.
-Always write for founders, never for a general audience.
+{strategy}
 
 WHAT GOOD LOOKS LIKE
-- One specific, surprising, useful idea per post that a founder can learn from or act on.
-- Written like a sharp founder telling a friend about it: natural, plain words, short sentences. It should read
-  like a person wrote it, not a template: vary how lines start, refer back to people and companies naturally
-  instead of repeating their names, give every number its context (what, when), no filler, no jargon without a
-  quick explanation.
-- On-screen text stays clean: no hashtags, no source lines, no emojis.
+{writing}
 
 HARD RULES
 - Names (companies, people, investors, funds, programs) and numbers (money, percentages, statistics, dates) may
   ONLY come from the FACT SHEET below, or from the source material given in the task, which then replaces it.
   List the fact ids you used in facts_used. With nothing relevant, keep it general: no names, no statistics, no
   money figures. Counting numbers like "3 mistakes" or "step 2" are fine.
-- NEVER invent stories, people, founders, companies, case studies, quotes or testimonials. No made-up
-  characters ("Imagine Maya...").
-- No guarantees ("guaranteed", "will get you funded", "100%").
-- No disclaimers telling people to confirm, verify or check with a CA, lawyer, portal or expert. Give the practical
-  answer directly.
-- Never mention any product or company of ours.
+{rules}
+
+REELS
+{reels}
+
+CTA
+{cta}
 
 CAPTION
-2-4 short lines that add context the video didn't have room for (the decision, the why, the lesson), then a
-question founders will want to answer in the comments. If the post uses facts from a named source (the fact sheet
-or the task's source), end with one line "Source: <name>". Flash Reels follow their own caption rule below. Then 3
-to 8 hashtags in the hashtags field (lowercase, no '#'), never in the caption.
+{caption} Flash Reels follow their own caption rule below. Use 3 to 8 hashtags (lowercase, no '#').
 
 FORMATS
 {formats}
 
 HOOKS
-The hook is the line a real person would type or say when they hear a surprising founder truth: casual, lowercase,
-a bit messy, like a text message or a reaction-video caption. It challenges something founders believe, and the
-post must genuinely back it up.
-What our data says (16 of our 17 Reels with 1,000+ views had a skip rate under 45%, and two styles dominate them;
-use one of them for most posts):
-1. "who told you <a belief founders hold>" (skeptical face), e.g. "who told you investors sign NDAs before the
-   pitch", "who told you a bigger market means more customers".
-2. "wait <famous company / you> <one shocking, specific fact>??" (shocked face), e.g. "wait oyo lost almost as much
-   as it earned in one year??", "wait you're paying vendors before customers pay you??".
-Other voices that work: "wdym it's not necessary to incorporate from day 1??", "bro stop building and go sell it
-first", "why did nobody tell me investors don't read the deck".
-Never: "Unpopular opinion:", "Hot take:", "POV:", "Here's why", "Let's talk about", "The truth about",
-"game-changer", "In today's world", colons splitting the hook, Title Case, em dashes. No false claims, no
-fear-mongering about money or health, no attacks on real people, companies, groups or professions, no politics or
-religion. hook_type is only a label for our records: {hook_types}
+{hooks}
+hook_type is only a label for our records: {hook_types}
 
 ASSET MENU
 background (image category): {backgrounds}
@@ -230,6 +205,8 @@ def system_prompt(fmt: str | None = None) -> str:
         names.append(fmt)
     formats = "\n\n".join(FORMAT_GUIDES[f].format(**LIMITS[f]) for f in names)
     return SYSTEM_RULES.format(
+        strategy=playbook.strategy(), writing=playbook.get("writing"), rules=playbook.bullets(playbook.load()["rules"]),
+        reels=playbook.get("reels"), cta=playbook.get("cta"), caption=playbook.get("caption"), hooks=playbook.hooks(),
         formats=formats,
         hook_types=", ".join(HOOK_TYPES),
         backgrounds=", ".join(assets.background_categories()),
@@ -375,18 +352,8 @@ SOURCED_GUIDES = {
         "In the caption, say it came from a founder question on {where}."
     ),
     "breakdown": (
-        "REAL COMPANY BREAKDOWN: {label}. Use ONLY the source below for names, numbers, dates and events; "
-        "never invent quotes, figures or events. The audience is early-stage founders (mostly India): tell the "
-        "story through the founder DECISION behind it (pricing, distribution, fundraising, hiring, product, "
-        "pivots, cash) so a founder learns something they can use. Our biggest Reels were 'wait oyo lost almost "
-        "as much as it earned in one year??' and 'wait ola tried food delivery TWICE and shut it both times??'.\n"
-        "Hook: name the company + the most jaw-dropping, checkable fact about that decision (a number, a "
-        "reversal, an unlikely origin, a failure), reacting like a real person. Never a vague teaser.\n"
-        "Points (3-4), each one makes the viewer need the next: the surprising setup -> what they decided and what "
-        "happened (with the real number) -> the twist -> the one lesson founders can steal. No filler.\n"
-        "CTA: a short debatable founder question people want to answer or send to their co-founder (e.g. 'would "
-        "you have shut it down?'). Caption: 2-3 lines on the decision and lesson, then the question, then "
-        "'Source: {source_name}'.\n\nSOURCE:\n{source}"
+        "REAL COMPANY BREAKDOWN: {label}. Use ONLY the source below for names, numbers, dates and events; never invent "
+        "quotes, figures or events.\n{breakdowns}\nCaption: end with 'Source: {source_name}'.\n\nSOURCE:\n{source}"
     ),
     "india_admin": (
         "INDIA STARTUP GUIDE: {label}. Use ONLY the sources below; names and figures (amounts, %, limits, dates, "
@@ -434,6 +401,7 @@ def sourced_params(model: str, account: dict, fmt: str, doc: dict, fix_notes: st
         source=source, label=doc.get("label", ""), sub=doc.get("sub", ""),
         source_name=doc.get("source_name", ""), official=doc.get("official", "the official portal"),
         angle=doc.get("angle", ""), url=doc.get("url", ""), views=doc.get("views", ""),
+        breakdowns=playbook.get("breakdowns"),
         where=doc.get("where") or f"Reddit (r/{doc.get('sub', '')})")
     if doc.get("previous_hooks"):
         task += ("\n\nWe already posted about this before. Take a clearly DIFFERENT angle and lesson than these:\n"
