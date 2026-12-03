@@ -36,14 +36,14 @@ export async function saveReelToStock(form: FormData): Promise<void> {
 }
 
 /** A clip the team uploaded (already on R2 under clips/). */
-export async function addUploadedClip(key: string, name: string): Promise<string> {
+export async function addUploadedClip(key: string, name: string): Promise<{ id?: string; error?: string }> {
   const email = await requireUser();
-  if (!key.startsWith("clips/")) throw new Error("Bad upload");
+  if (!key.startsWith("clips/")) return { error: "Bad upload" };
   const { data, error } = await db.from("clips").insert({ added_by: email, file_key: key, notes: `uploaded: ${name}` }).select("id");
-  if (error) throw new Error(error.message);
+  if (error) return { error: `Couldn't save: ${error.message}` };
   await db.from("activity").insert({ kind: "clips", summary: `${email} uploaded a clip: ${name}` });
   revalidatePath("/clips");
-  return data![0].id;
+  return { id: data![0].id };
 }
 
 export async function updateClip(form: FormData): Promise<void> {

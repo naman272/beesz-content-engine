@@ -9,6 +9,7 @@ import { recreate, refreshCreator, saveAnalysis, saveSummary } from "../actions"
 import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;  // its forms fetch from Instagram and copy videos to R2
 
 const short = (v: number | null) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : String(v));
 
@@ -80,10 +81,10 @@ function Reel({ r, rank, clipped, clipError }: { r: CompetitorReel; rank: number
 }
 
 export default async function CreatorPage({ params, searchParams }: { params: Promise<{ handle: string }>;
-  searchParams: Promise<{ clip_error?: string; clip_id?: string }> }) {
+  searchParams: Promise<{ clip_error?: string; clip_id?: string; error?: string }> }) {
   await requireUser();
   const { handle } = await params;
-  const { clip_error, clip_id } = await searchParams;
+  const { clip_error, clip_id, error } = await searchParams;
   const { creator, reels } = await creatorDetail(decodeURIComponent(handle));
   const clipped = await clippedFrom(decodeURIComponent(handle)).catch(() => new Set<string>());
   if (!creator) notFound();
@@ -103,6 +104,7 @@ export default async function CreatorPage({ params, searchParams }: { params: Pr
         {creator.last_checked ? `refreshed ${when(creator.last_checked)}` : "fetching Reels (within the hour)"} ·{" "}
         <a href={`https://www.instagram.com/${creator.handle}/`} target="_blank" rel="noreferrer">profile ↗</a>
       </p>
+      {error ? <p className="card down small">{error}</p> : null}
       {creator.status === "invalid" ? <p className="card down small">Instagram can&apos;t read this account: only creator or business accounts work. {creator.error}</p> : null}
 
       <form action={saveSummary} className="card" style={{ marginBottom: 16 }}>

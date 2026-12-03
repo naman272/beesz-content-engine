@@ -25,10 +25,17 @@ export async function verify(token: string | undefined): Promise<string | null> 
   try {
     if ((await hmac(payload)) !== sig) return null;
     const data = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-    return data.exp > Date.now() / 1000 ? String(data.email) : null;
+    if (!(data.exp > Date.now() / 1000)) return null;
+    // Someone taken out of TEAM_LOGINS loses access right away, not when their cookie expires
+    const team = teamEmails();
+    return team.length && !team.includes(String(data.email).toLowerCase()) ? null : String(data.email);
   } catch {
     return null;
   }
+}
+
+function teamEmails(): string[] {
+  return (process.env.TEAM_LOGINS || "").split(",").map((p) => p.slice(0, p.indexOf(":")).trim().toLowerCase()).filter(Boolean);
 }
 
 /** TEAM_LOGINS="email:password,email:password" (Vercel env). */

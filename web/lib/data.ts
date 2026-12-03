@@ -3,6 +3,17 @@ import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import { ACCOUNTS } from "./accounts";
 
+/** Every row of a query: Supabase returns at most 1000 rows per request, so counts over that need paging. */
+async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) return { rows, error };
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) return { rows, error: null };
+  }
+}
+
 const DAY = 86_400_000;
 const IST = 5.5 * 3_600_000;
 
@@ -144,13 +155,14 @@ export async function knowledge(opts: { q?: string; tag?: string; show?: string 
   q = opts.show === "rejected" ? q.eq("status", "rejected") : q.eq("status", "active");
   if (opts.tag) q = q.contains("tags", [opts.tag]);
   if (opts.q) {
-    const term = opts.q.replace(/[%,()]/g, " ");
+    const term = opts.q.replace(/[%,()"\\*]/g, " ");
     q = q.or(`title.ilike.%${term}%,body.ilike.%${term}%`);
   }
   const { data, error } = await q;
-  const { data: tagRows } = await db.from("knowledge").select("tags").eq("status", "active").limit(2000);
+  const { rows: tagRows } = await everyRow<{ tags: string[] }>((a, b) =>
+    db.from("knowledge").select("tags").eq("status", "active").order("id").range(a, b));
   const counts: Record<string, number> = {};
-  for (const r of tagRows || []) for (const t of r.tags || []) counts[t] = (counts[t] || 0) + 1;
+  for (const r of tagRows) for (const t of r.tags || []) counts[t] = (counts[t] || 0) + 1;
   const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 30);
   return { items: (data || []) as Knowledge[], tags, missing: !!error };
 }
@@ -203,9 +215,10 @@ export async function competitorOverview() {
   const { data: creators, error } = await db.from("creators").select("*").neq("status", "removed")
     .order("created_at", { ascending: true });
   if (error) return { missing: true, creators: [], queue: [] as CompetitorReel[] };
-  const { data: reels } = await db.from("competitor_reels").select("handle,analysed_at").limit(5000);
+  const { rows: reels } = await everyRow<{ handle: string; analysed_at: string | null }>((a, b) =>
+    db.from("competitor_reels").select("handle,analysed_at").order("id").range(a, b));
   const stats: Record<string, { reels: number; analysed: number }> = {};
-  for (const r of reels || []) {
+  for (const r of reels) {
     const s = (stats[r.handle] ||= { reels: 0, analysed: 0 });
     s.reels += 1;
     if (r.analysed_at) s.analysed += 1;
@@ -231,13 +244,14 @@ export async function clips(q?: string, tag?: string) {
   let query = db.from("clips").select("*").eq("status", "active").order("created_at", { ascending: false }).limit(200);
   if (tag) query = query.contains("tags", [tag]);
   if (q) {
-    const term = q.replace(/[%,()]/g, " ");
+    const term = q.replace(/[%,()"\\*]/g, " ");
     query = query.or(`transcript.ilike.%${term}%,speaker.ilike.%${term}%,credit.ilike.%${term}%`);
   }
   const { data, error } = await query;
-  const { data: tagRows } = await db.from("clips").select("tags").eq("status", "active").limit(2000);
+  const { rows: tagRows } = await everyRow<{ tags: string[] }>((a, b) =>
+    db.from("clips").select("tags").eq("status", "active").order("id").range(a, b));
   const counts: Record<string, number> = {};
-  for (const r of tagRows || []) for (const t of r.tags || []) counts[t] = (counts[t] || 0) + 1;
+  for (const r of tagRows) for (const t of r.tags || []) counts[t] = (counts[t] || 0) + 1;
   return { items: (data || []) as Clip[], missing: !!error, tags: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 30) };
 }
 
@@ -260,12 +274,13 @@ export const BUILT_IN: Record<string, string[]> = {
 };
 
 export async function mediaLibrary(kind: string, category?: string) {
-  const { data: all, error } = await db.from("media_items").select("kind,category,status").neq("status", "removed").limit(10000);
+  const { rows: all, error } = await everyRow<{ kind: string; category: string; status: string }>((a, b) =>
+    db.from("media_items").select("kind,category,status").neq("status", "removed").order("id").range(a, b));
   const counts: Record<string, Record<string, number>> = {};
-  for (const r of all || []) if (r.status === "ready") (counts[r.kind] ||= {})[r.category] = ((counts[r.kind] || {})[r.category] || 0) + 1;
+  for (const r of all) if (r.status === "ready") (counts[r.kind] ||= {})[r.category] = ((counts[r.kind] || {})[r.category] || 0) + 1;
   let q = db.from("media_items").select("*").eq("kind", kind).neq("status", "removed").order("created_at", { ascending: false }).limit(120);
   if (category) q = q.eq("category", category);
   const { data } = await q;
-  const pending = (all || []).filter((r) => r.status === "processing").length;
+  const pending = all.filter((r) => r.status === "processing").length;
   return { missing: !!error, counts, pending, items: (data || []) as MediaItem[] };
 }

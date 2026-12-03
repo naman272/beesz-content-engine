@@ -2,6 +2,7 @@
 
 Run: python -m scripts.collect_batches   (safe to run often; does nothing while batches are in progress)
 """
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import anthropic
@@ -49,6 +50,9 @@ def collect(client, row: dict, cfg: dict) -> str:
     cost = 0.0
     rows = []
 
+    # First pass: check every post. Failing ones are rewritten afterwards, several at a time, each on its own,
+    # so one API error or odd reply never loses the rest of the week (and the run stays inside its time limit).
+    items = []  # (custom_id, i, group, slot, post or None, problems)
     for result in client.messages.batches.results(row["provider_id"]):
         group = plan[result.custom_id]
         if result.result.type != "succeeded":
@@ -56,32 +60,50 @@ def collect(client, row: dict, cfg: dict) -> str:
             continue
         message = result.result.message
         cost += llm.cost_usd(model, message.usage, batch=True)
-        posts = content.parse_posts(message)
-        account = accounts[group["account"]]
+        try:
+            posts = content.parse_posts(message)
+        except (ValueError, KeyError):  # refusal or cut-off reply: rewrite each slot
+            posts = []
         for i, slot in enumerate(group["slots"]):
             post = posts[i] if i < len(posts) else None
-            problems = check(post, group, avoid) if post else ["missing from AI output"]
-            if problems:
-                post = rewrite(client, model, account, group, i, problems, avoid)
-                rewritten += 1
-                problems = check(post, group, avoid) if post else ["rewrite failed"]
-            if problems:
-                dropped += 1
-                print(f"dropped {result.custom_id}#{i}: {problems}")
-                continue
-            avoid.append(post["hook"])
-            doc = group.get("doc") or {}
-            if doc.get("kind") == "breakdown":
-                post["source_name"] = doc.get("source_name")
-            if doc.get("kind") == "remix":  # use a different face than the original
-                post["avoid_reaction"] = doc.get("avoid_reaction")
-            rows.append({
-                "kind": group.get("kind", "evergreen"), "source_url": doc.get("source_url") or doc.get("url"),
-                "account_id": group["account"], "format": group["format"], "topic": post["topic"],
-                "hook_type": post["hook_type"], "hook": post["hook"], "content": post,
-                "status": "planned", "scheduled_at": slot, "batch_id": row["id"],
-            })
-            queued += 1
+            try:
+                problems = check(post, group, avoid) if post else ["missing from AI output"]
+            except Exception as e:  # malformed post
+                problems = [f"could not check: {e}"]
+            items.append([result.custom_id, i, group, slot, post, problems])
+
+    def fix(item):
+        cid, i, group, slot, post, problems = item
+        try:
+            post = rewrite(client, model, accounts[group["account"]], group, i, problems, avoid)
+            return post, (check(post, group, avoid) if post else ["rewrite failed"])
+        except Exception as e:
+            return None, [f"rewrite failed: {e}"]
+
+    redo = [it for it in items if it[5]]
+    rewritten = len(redo)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for it, (post, problems) in zip(redo, pool.map(fix, redo)):
+            it[4], it[5] = post, problems
+
+    for cid, i, group, slot, post, problems in items:
+        if problems:
+            dropped += 1
+            print(f"dropped {cid}#{i}: {problems}")
+            continue
+        avoid.append(post["hook"])
+        doc = group.get("doc") or {}
+        if doc.get("kind") == "breakdown":
+            post["source_name"] = doc.get("source_name")
+        if doc.get("kind") == "remix":  # use a different face than the original
+            post["avoid_reaction"] = doc.get("avoid_reaction")
+        rows.append({
+            "kind": group.get("kind", "evergreen"), "source_url": doc.get("source_url") or doc.get("url"),
+            "account_id": group["account"], "format": group["format"], "topic": post["topic"],
+            "hook_type": post["hook_type"], "hook": post["hook"], "content": post,
+            "status": "planned", "scheduled_at": slot, "batch_id": row["id"],
+        })
+        queued += 1
 
     for start in range(0, len(rows), 200):
         knowledge.record_usage(db.insert("posts", rows[start:start + 200]))

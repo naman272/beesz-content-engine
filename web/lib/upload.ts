@@ -6,7 +6,7 @@ export async function uploadFile(file: File, purpose: "footage" | "file" | "clip
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: file.name, type: file.type, purpose }),
   });
-  if (!res.ok) throw new Error("Couldn't start the upload");
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't start the upload");
   const { key, url } = await res.json();
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();

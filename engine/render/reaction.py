@@ -47,6 +47,12 @@ def subtitles(video: Path, start: float, end: float, words_per_line: int = 4) ->
     return out
 
 
+def _has_audio(video: Path) -> bool:
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0",
+                          str(video)], capture_output=True, text=True).stdout.strip()
+    return bool(out)
+
+
 def _is_wide(video: Path) -> bool:
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                           "-of", "csv=p=0", str(video)], capture_output=True, text=True).stdout.strip().split(",")
@@ -167,7 +173,8 @@ def render(post: dict, account: dict, clip: dict, backgrounds: list[dict], music
     h, p0, p1 = clip_secs, secs[0], secs[0] + person_secs
     hook_sound = hook_clip and clip.get("audio")
     expr = "1"
-    if person:
+    person_audio = bool(person) and _has_audio(person_path)
+    if person_audio:
         expr = f"if(between(t,{p0:.2f},{p1:.2f}),0.08,{expr})"
     if hook_sound:
         expr = f"if(lt(t,{h:.2f}),0.35,{expr})"
@@ -177,7 +184,7 @@ def render(post: dict, account: dict, clip: dict, backgrounds: list[dict], music
     if hook_sound:
         f.append(f"[{opener}:a]atrim=0:{h:.2f},asetpts=PTS-STARTPTS,afade=t=out:st={max(0, h - 0.3):.2f}:d=0.3,volume=0.9[ha]")
         mix.append("[ha]")
-    if person:
+    if person and person_audio:
         f.append(f"[{pin}:a]asetpts=PTS-STARTPTS,aresample=44100,adelay={int(p0 * 1000)}:all=1,volume=1.1[pa]")
         mix.append("[pa]")
     if len(mix) > 1:

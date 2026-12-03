@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -22,3 +23,12 @@ def load_accounts() -> dict:
 
 def ig_token(account_id: str) -> str:
     return env(f"IG_TOKEN_{account_id.upper()}")
+
+
+_SECRET_PARAM = re.compile(r"((?:access|input)_token=)[^&\s'\")]+")
+
+
+def scrub(text: str) -> str:
+    """Error text without tokens: requests puts the full URL (with ?access_token=...) in its messages, and this
+    repo's Actions logs are public."""
+    return _SECRET_PARAM.sub(r"\1***", str(text))

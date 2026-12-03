@@ -5,6 +5,7 @@ Run: python -m scripts.publish_due
 from datetime import datetime, timedelta, timezone
 
 from engine import activity, db, instagram, storage, telegram
+from engine.config import scrub
 
 STALE_HOURS = 12  # don't publish posts that are more than this late (avoids bursts after an outage)
 USAGE_PAUSE = 75  # stop publishing this run once Meta reports this % of the hourly allowance used
@@ -43,13 +44,15 @@ def main() -> None:
                     print(f"already live, recorded: {row['account_id']} {live['permalink']}")
                     published += 1
                     continue
+            # Mark it first: if this run dies after Instagram publishes, the next run checks find_live above
+            db.update("posts", {"id": f"eq.{row['id']}"}, {"error": "publishing"})
             if row["format"] == "carousel":
                 result = instagram.publish_carousel(row["account_id"], urls, caption(row["content"], row.get("assets")))
             else:
                 result = instagram.publish_reel(row["account_id"], urls[0], caption(row["content"], row.get("assets")))
             db.update("posts", {"id": f"eq.{row['id']}"}, {
                 "status": "published", "ig_media_id": result["id"], "permalink": result["permalink"],
-                "published_at": datetime.now(timezone.utc).isoformat(),
+                "published_at": datetime.now(timezone.utc).isoformat(), "error": None,
             })
             print(f"published: {row['account_id']} {row['format']} {result['permalink']}")
             activity.log("publish", f"Published {row['format']}: {row['hook']}", account_id=row["account_id"],
@@ -58,11 +61,13 @@ def main() -> None:
             if row.get("kind") == "news":
                 telegram.send_message(f"📰 News post live: \"{row['hook']}\"\n{result['permalink']}")
         except instagram.RateLimited as e:
+            e = scrub(e)
             # Leave it queued; the next hourly run retries it
             db.update("posts", {"id": f"eq.{row['id']}"}, {"error": f"retrying: {e}"[:1000]})
             paused = str(e)
             break
         except Exception as e:
+            e = scrub(e)
             db.update("posts", {"id": f"eq.{row['id']}"}, {"status": "failed", "error": f"publish: {e}"[:1000]})
             failures.append(f"{row['account_id']} {row['format']} {row['hook']!r}: {e}")
             print(f"FAILED: {row['id']}: {e}")

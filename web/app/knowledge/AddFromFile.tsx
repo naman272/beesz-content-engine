@@ -16,7 +16,7 @@ export default function AddFromFile() {
     setStatus(`Reading ${label}… (can take a minute for long files)`);
     try {
       const res = await fetch("/api/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Failed (${res.status})`);
       setStatus(data.count ? `Added ${data.count} item${data.count === 1 ? "" : "s"}: ${data.titles.slice(0, 5).join(" · ")}${data.count > 5 ? " …" : ""}` : "Nothing useful found in it.");
       router.refresh();

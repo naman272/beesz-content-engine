@@ -52,6 +52,10 @@ async function pageText(url: string): Promise<string> {
 export async function POST(req: Request) {
   const email = await requireUser();
   const { key, name, type, url } = await req.json();
+  if (!url && !String(key || "").startsWith("uploads/")) return NextResponse.json({ error: "Bad upload" }, { status: 400 });
+  if (url) {
+    try { new URL(url); } catch { return NextResponse.json({ error: "That link doesn't look right" }, { status: 400 }); }
+  }
   const label = url || name || "file";
   let content: Anthropic.ContentBlockParam[] = [];
   try {
@@ -79,14 +83,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Couldn't read that" }, { status: 400 });
   }
 
-  const msg = await claude.messages.stream({
-    model: MODEL, max_tokens: 32000,
-    output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-    messages: [{ role: "user", content: [...content, { type: "text", text: `${PROMPT}\n\nMaterial: ${label}` }] }],
-  }).finalMessage();
-  const items = (JSON.parse(textOf(msg) || "{}").items || []) as {
-    title: string; body: string; facts: { claim: string }[]; tags: string[]; region: string;
-    expires_at: string | null; source_url: string | null }[];
+  type Item = { title: string; body: string; facts: { claim: string }[]; tags: string[]; region: string;
+    expires_at: string | null; source_url: string | null };
+  let items: Item[];
+  try {
+    const msg = await claude.messages.stream({
+      model: MODEL, max_tokens: 32000,
+      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+      messages: [{ role: "user", content: [...content, { type: "text", text: `${PROMPT}\n\nMaterial: ${label}` }] }],
+    }).finalMessage();
+    if (msg.stop_reason === "max_tokens")
+      return NextResponse.json({ error: "That file is too long to read in one go. Split it into smaller files." }, { status: 400 });
+    items = (JSON.parse(textOf(msg) || "{}").items || []) as Item[];
+  } catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    return NextResponse.json({ error: /too large|too long|exceed/i.test(m) ? "That file is too big. Try a smaller one."
+      : "Claude couldn't read that right now. Try again in a minute." }, { status: 502 });
+  }
   if (!items.length) return NextResponse.json({ count: 0, titles: [] });
 
   const host = url ? new URL(url).hostname.replace(/^www\./, "") : null;

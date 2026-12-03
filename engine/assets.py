@@ -48,7 +48,9 @@ def _r2(rel: str) -> Path:
     if not local.exists():
         from engine import storage
         local.parent.mkdir(parents=True, exist_ok=True)
-        local.write_bytes(storage.download(key))
+        part = local.with_name(local.name + ".part")  # a download cut off halfway is never mistaken for the file
+        part.write_bytes(storage.download(key))
+        part.replace(local)
     return local
 
 
@@ -84,6 +86,9 @@ def stock_clips() -> list[dict]:
             continue
         start = float(c.get("start_s") or 0)
         end = float(c["end_s"]) if c.get("end_s") else min(float(c["seconds"]), start + PERSON_MAX)
+        end = min(end, float(c["seconds"]))
+        if end - start < 1:  # range set past the end of the clip
+            continue
         out.append({**c, "file": "r2/" + c["file_key"], "start": start, "end": end,
                     "credit": c.get("credit") or (f"@{c['source_handle']}" if c.get("source_handle") else "")})
     return out

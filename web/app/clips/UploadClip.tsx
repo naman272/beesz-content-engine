@@ -13,7 +13,8 @@ export default function UploadClip() {
     setBusy(true);
     try {
       const key = await uploadFile(file, "clip", (p) => setStatus(`Uploading ${file.name}: ${p}%`));
-      const id = await addUploadedClip(key, file.name);
+      const { id, error } = await addUploadedClip(key, file.name);
+      if (error) throw new Error(error);
       setStatus("Added. The transcript appears within the hour.");
       router.push(`/clips#${id}`);
       router.refresh();

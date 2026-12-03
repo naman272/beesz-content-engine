@@ -9,7 +9,7 @@ from statistics import median
 
 
 from engine import activity, db, instagram, storage, telegram
-from engine.config import load_accounts
+from engine.config import scrub, load_accounts
 
 WINNER_VIEWS = 1000
 WINNER_WINDOW_HOURS = 80     # judge within ~72h of publishing
@@ -133,7 +133,7 @@ def refresh_tokens(cfg: dict) -> list[str]:
             db.upsert("ig_tokens", {"account_id": acc, "token": new["access_token"],
                                     "refreshed_at": now().isoformat()}, on_conflict="account_id")
         except Exception as e:
-            problems.append(f"{acc}: {e}")
+            problems.append(f"{acc}: {scrub(e)}")
     return problems
 
 

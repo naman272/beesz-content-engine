@@ -7,7 +7,7 @@ from functools import cache
 import requests
 
 from engine import db
-from engine.config import ig_token
+from engine.config import ig_token, scrub
 
 BASE = "https://graph.instagram.com/v25.0"
 # "reposts" is documented but rejected by the API for our media, and it breaks the whole request
@@ -28,7 +28,10 @@ usage = {"pct": 0}  # highest % of Meta's hourly allowance seen in this run
 
 
 def _call(method: str, url: str, params: dict) -> dict:
-    r = requests.request(method, url, params=params, timeout=60)
+    try:
+        r = requests.request(method, url, params=params, timeout=60)
+    except requests.RequestException as e:  # network trouble: retry next run; never log the token in the URL
+        raise RateLimited(f"Instagram unreachable: {scrub(e)}") from None
     header = r.headers.get("x-app-usage") or r.headers.get("x-business-use-case-usage")
     if header:
         try:
@@ -37,7 +40,10 @@ def _call(method: str, url: str, params: dict) -> dict:
             usage["pct"] = max([usage["pct"], *values])
         except ValueError:
             pass
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:
+        raise RateLimited(f"Instagram returned a non-JSON reply (HTTP {r.status_code})") from None
     if r.status_code != 200 or "error" in data:
         err = data.get("error", {})
         msg = err.get("message", r.text)

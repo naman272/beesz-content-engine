@@ -22,6 +22,11 @@ def recently_used(account_id: str, days: int = 14) -> set[str]:
     return used
 
 
+def _faces_to_avoid(post: dict) -> set[str]:
+    """Remixes use a different face than the winner they re-make."""
+    return {post["avoid_reaction"]} if post.get("avoid_reaction") else set()
+
+
 def promo_url(post_row: dict) -> str:
     """The promoted site: from the post's source_url, else the promo running on its date."""
     if post_row.get("source_url"):
@@ -46,7 +51,7 @@ def render(post_row: dict, account: dict) -> tuple[list[Path], dict]:
         return files, {"backgrounds": [bg["file"]]}
 
     if fmt == "flash":
-        clip = assets.pick_reaction(post["reaction"])
+        clip = assets.pick_reaction(post["reaction"], avoid=_faces_to_avoid(post))
         music = assets.pick_music(post["music_mood"], avoid)
         out.mkdir(parents=True, exist_ok=True)
         video = reaction.render_flash(post, account, clip, assets.path(music["file"]), out / "reel.mp4")
@@ -57,7 +62,7 @@ def render(post_row: dict, account: dict) -> tuple[list[Path], dict]:
         # Faces are picked by how well they hold viewers (engine/clipstats.py), not rotated: with only 10 clips,
         # rotation forced weaker faces. Remixes may reuse the winning face.
         hook = assets.hook_clip(post.get("hook_clip_id") or "")
-        clip = hook or assets.pick_reaction(post["reaction"])
+        clip = hook or assets.pick_reaction(post["reaction"], avoid=_faces_to_avoid(post))
         person = assets.stock_clip(post.get("person_clip_id") or "")
         backgrounds = []
         for point in post["points"]:

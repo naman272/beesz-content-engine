@@ -7,16 +7,19 @@ import { addCreator, removeCreator, retry } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;  // its forms fetch from Instagram and copy videos to R2
 
 const STATUS: Record<string, string> = { copy: "waiting (within the hour)", building: "building now", built: "queued",
   failed: "failed" };
 
-export default async function CompetitorsPage() {
+export default async function CompetitorsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireUser();
+  const { error } = await searchParams;
   const { missing, creators, queue } = await competitorOverview();
   return (
     <main>
       <h1>Competitors</h1>
+      {error ? <p className="card down small">{error}</p> : null}
       <p className="muted small" style={{ marginTop: -6 }}>
         Add a creator, and their 10 most-viewed Reels appear within the hour (refreshed daily). Open a creator, write what
         worked and what didn&apos;t for each Reel and for the creator overall, then recreate the ones worth copying.

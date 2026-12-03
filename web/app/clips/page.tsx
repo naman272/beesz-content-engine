@@ -7,6 +7,7 @@ import { removeClip, updateClip } from "./actions";
 import UploadClip from "./UploadClip";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;  // its forms fetch from Instagram and copy videos to R2
 
 const media = (key: string) => `${(process.env.R2_PUBLIC_URL || "").replace(/\/$/, "")}/${key}`;
 

@@ -26,9 +26,13 @@ class GraphError(RuntimeError):
 
 
 def _get(params: dict) -> dict:
-    r = requests.get(f"{GRAPH}/{env('FB_IG_USER_ID')}", params={**params, "access_token": env("FB_PAGE_TOKEN")},
-                     timeout=60)
-    data = r.json()
+    from engine.config import scrub
+    try:
+        r = requests.get(f"{GRAPH}/{env('FB_IG_USER_ID')}", params={**params, "access_token": env("FB_PAGE_TOKEN")},
+                         timeout=60)
+        data = r.json()
+    except (requests.RequestException, ValueError) as e:  # never log the token in the URL
+        raise GraphError(f"Facebook unreachable: {scrub(e)}") from None
     if "error" in data:
         raise GraphError(data["error"].get("message", r.text))
     return data
@@ -336,8 +340,13 @@ def build(reel: dict) -> list[str]:
     db.update("competitor_reels", {"id": f"eq.{reel['id']}"}, {"transcript": transcript})
     source = "\n".join(filter(None, [reel.get("caption"), transcript, reel.get("about"), reel.get("what_worked"),
                                      reel.get("what_didnt_work"), reel.get("what_to_copy")]))
-    post_ids = []
+    # Accounts that already got a copy of this Reel (an earlier run that died halfway, or a retry) are skipped
+    done = {p["account_id"]: p["id"] for p in db.select("posts", {"source_url": f"eq.{reel['permalink']}", "kind": "eq.copy",
+                                                                  "status": "neq.dropped"}, columns="id,account_id")}
+    post_ids = list(done.values())
     for account_id in reel["account_ids"]:
+        if account_id in done:
+            continue
         account = accounts[account_id]
         post = write_copy(reel, account)
         problems = [p for p in checks.check_post(post, "reaction", source_text=source) if "too similar" not in p]
@@ -357,6 +366,7 @@ def build(reel: dict) -> list[str]:
             "hook": post["hook"], "content": post, "status": "planned", "kind": "copy",
             "source_url": reel["permalink"], "scheduled_at": when})[0]
         post_ids.append(row["id"])
+        db.update("competitor_reels", {"id": f"eq.{reel['id']}"}, {"post_ids": post_ids, "updated_at": _now()})
         activity.log("competitors", f"Copy of @{reel['handle']}'s Reel queued for @{account['handle']}: {post['hook']}",
                      account_id=account_id, post_id=row["id"], detail={"reel": reel["permalink"]})
         telegram.send_message(f"🎯 Competitor copy queued for @{account['handle']} ({when[:16].replace('T', ' ')} UTC)\n"
@@ -377,9 +387,11 @@ def run() -> dict:
         print(f"competitors: tables missing ({str(e)[:80]})")
         return out
     try:
+        # A build killed halfway (task timeout, job limit) stays 'building': hand it back after 2 hours
+        db.update("competitor_reels", {"status": "eq.building", "updated_at": f"lt.{_ago(2)}"}, {"status": "copy"})
         # Marked Reels first: the team is waiting on these
         for reel in db.select("competitor_reels", {"status": "eq.copy"}, order="marked_at.asc", limit=5):
-            if not db.update("competitor_reels", {"id": f"eq.{reel['id']}", "status": "eq.copy"}, {"status": "building"}):
+            if not db.update("competitor_reels", {"id": f"eq.{reel['id']}", "status": "eq.copy"}, {"status": "building", "updated_at": _now()}):
                 continue
             try:
                 ids = build(reel)
@@ -422,11 +434,15 @@ def transcribe_clips(limit: int = 10) -> int:
     except RuntimeError:  # table not created yet (supabase/009_clips.sql)
         return 0
     for c in rows:
-        with tempfile.TemporaryDirectory() as tmp:
-            video = Path(tmp) / "clip.mp4"
-            video.write_bytes(storage.download(c["file_key"]))
-            text = transcribe(video) or "(no speech found)"
-            db.update("clips", {"id": f"eq.{c['id']}"}, {"transcript": text, "seconds": round(duration(video), 1)})
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                video = Path(tmp) / "clip.mp4"
+                video.write_bytes(storage.download(c["file_key"]))
+                text = transcribe(video) or "(no speech found)"
+                db.update("clips", {"id": f"eq.{c['id']}"}, {"transcript": text, "seconds": round(duration(video), 1)})
+        except Exception as e:  # one unreadable clip must not stop the task every hour
+            print(f"clip {c['id']} unreadable: {e}")
+            db.update("clips", {"id": f"eq.{c['id']}"}, {"transcript": f"(unreadable: {type(e).__name__})"})
     return len(rows)
 
 

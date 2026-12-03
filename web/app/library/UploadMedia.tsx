@@ -30,8 +30,9 @@ export default function UploadMedia({ kind, categories }: { kind: string; catego
       for (const [i, f] of files.entries()) {
         done.push({ key: await uploadFile(f, `library:${kind}`, (p) => setStatus(`Uploading ${i + 1}/${files.length} (${f.name}): ${p}%`)), name: f.name });
       }
-      const n = await registerMedia(kind, category, done, description);
-      setStatus(`Uploaded ${n}. Ready to use in about 10 minutes.`);
+      const res = await registerMedia(kind, category, done, description);
+      if (res.error) throw new Error(res.error);
+      setStatus(`Uploaded ${res.count}. Ready to use in about 10 minutes.`);
       setFiles([]); setDescription("");
       (e.target as HTMLFormElement).reset();
       router.refresh();

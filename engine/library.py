@@ -101,7 +101,10 @@ def process(limit: int = 20) -> int:
                     raise ValueError(f"unknown kind {item['kind']}")
             done["meta"] = {**(item.get("meta") or {}), **done["meta"]}  # keep anything already stored
             db.update("media_items", {"id": f"eq.{item['id']}"}, {**done, "status": "ready", "error": None})
-            storage.delete(item["raw_key"])
+            try:
+                storage.delete(item["raw_key"])
+            except Exception as e:  # the item is ready; a leftover raw file is harmless
+                print(f"library: couldn't delete {item['raw_key']}: {e}")
             print(f"library: {item['kind']}/{item['category']} {item.get('name')} ready")
         except Exception as e:
             msg = f"{type(e).__name__}: {e}"[:500]
