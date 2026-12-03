@@ -105,3 +105,5 @@ label.check input { width: auto; }
 .analysis > .row { grid-column: 1 / -1; margin-top: 8px; }
 .recreate { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
 .recreate summary { font-size: 14px; color: var(--text); }
+.skeleton { background: var(--grid); border-radius: 12px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .5; } }

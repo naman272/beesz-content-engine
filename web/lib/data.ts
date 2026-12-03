@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import { ACCOUNTS } from "./accounts";
 
@@ -12,8 +13,19 @@ const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 type Metric = { post_id: string; views: number | null; skip_rate: number | null; shares: number | null;
   saves: number | null; follows: number | null; captured_at: string };
 
-/** Latest metrics row per post (the nightly job adds a new row each night). */
+/** Latest metrics row per post: one query per 150 posts on the latest_metrics view (supabase/008), run in parallel. */
 export async function latestMetrics(ids: string[]): Promise<Record<string, Metric>> {
+  const out: Record<string, Metric> = {};
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 150) chunks.push(ids.slice(i, i + 150));
+  const results = await Promise.all(chunks.map((c) => db.from("latest_metrics")
+    .select("post_id,views,skip_rate,shares,saves,follows,captured_at").in("post_id", c)));
+  if (results.some((r) => r.error)) return latestMetricsSlow(ids);  // view not created yet
+  for (const r of results) for (const m of r.data as Metric[]) out[m.post_id] = m;
+  return out;
+}
+
+async function latestMetricsSlow(ids: string[]): Promise<Record<string, Metric>> {
   const out: Record<string, Metric> = {};
   for (let i = 0; i < ids.length; i += 150) {
     for (let from = 0; ; from += 1000) {
@@ -39,7 +51,7 @@ export async function activity(limit: number, kind?: string): Promise<Activity[]
   return (data as Activity[]) || [];
 }
 
-export async function dashboard() {
+async function dashboardData() {
   const since30 = daysAgo(30);
   const [{ data: best }, { data: stats }, { data: posts }, { count: bankWeek }, feed] = await Promise.all([
     db.from("hooks").select("hook,views,account_id,post_id").eq("source", "winner")
@@ -90,6 +102,9 @@ export async function dashboard() {
     followerSeries, viewSeries, top, feed,
   };
 }
+
+/** Dashboard numbers change at most hourly (publishing) and nightly (metrics): cached for 5 minutes. */
+export const dashboard = unstable_cache(dashboardData, ["dashboard"], { revalidate: 300 });
 
 export type PostRow = { id: string; account_id: string; format: string; kind: string; hook: string; status: string;
   scheduled_at: string; published_at: string | null; permalink: string | null; media_keys: string[] | null;
