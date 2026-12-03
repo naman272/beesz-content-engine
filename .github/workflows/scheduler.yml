@@ -76,3 +76,5 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: python -m playwright install --with-deps chromium
       - run: python -m scripts.scheduler --hours 5.5
+        env:
+          GH_TOKEN: ${{ github.token }}   # weekly_guard starts the Sunday plan if its cron is late

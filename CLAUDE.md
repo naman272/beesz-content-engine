@@ -25,6 +25,9 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   flash vs reaction and openers), then `plan_week` plans and writes Sunday-Saturday in one batch with those
   learnings in the brief. The owner wants planning ONLY on Sundays: no mid-week re-plans or refills.
 - `plan-week`: manual only now (same planner).
+- Sunday backup (4 Dec 2026): GitHub cron fired the 29 Nov review ~5h late, so the Scheduler runs `scripts/weekly_guard.py` every
+  15 min: from Sunday 01:15 IST, if the week has no batch and no weekly-review run is going, it starts one (max 2 runs; Telegram
+  warning from 05:00 IST). The workflow skips itself if the week is already planned (a late cron after the backup).
 - `scheduler` (since 21 Nov 2026): one ~5.5h job looping `scripts/scheduler.py`: publish every 10 min, collect
   batches every 30 min, news + render (posts due in 8h) hourly, Telegram inbox every 3h. Each run queues its
   successor when it starts (concurrency group `scheduler`); a backup cron restarts a broken chain. Reason: GitHub

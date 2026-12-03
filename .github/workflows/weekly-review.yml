@@ -61,11 +61,22 @@ jobs:
       - run: pip install -r requirements.txt
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: python -m playwright install --with-deps chromium
+      # A late cron run after the Scheduler's weekly_guard already planned the week: skip, don't repeat it
+      - id: check
+        run: |
+          python -c "
+          from engine import db; from engine.config import load_accounts; from scripts.plan_week import week_start
+          w = week_start(load_accounts()).isoformat()
+          print('planned=' + ('true' if db.select('batches', {'week_start': 'eq.' + w}, columns='id') else 'false'))
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       # Fill the knowledge bank first so this week's plan can use the new facts
-      - run: python -m scripts.research_week
+      - if: steps.check.outputs.planned != 'true' || inputs.force
+        run: python -m scripts.research_week
         continue-on-error: true
         timeout-minutes: 40
-      - run: python -m scripts.weekly_review ${{ inputs.force && '--force' || '' }}
+      - if: steps.check.outputs.planned != 'true' || inputs.force
+        run: python -m scripts.weekly_review ${{ inputs.force && '--force' || '' }}
       # Plan next week (Sunday-Saturday) with this review's learnings, even if the review step failed
-      - if: always()
+      - if: always() && (steps.check.outputs.planned != 'true' || inputs.force)
         run: python -m scripts.plan_week
