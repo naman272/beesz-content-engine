@@ -3,18 +3,39 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
 
-const LINKS = [["/", "Dashboard"], ["/competitors", "Competitors"], ["/posts", "Posts"], ["/knowledge", "Knowledge bank"], ["/activity", "Activity"]];
+// 20px line icons (stroke uses currentColor)
+const ICONS: Record<string, React.ReactNode> = {
+  "/": <><path d="M3 12 12 4l9 8" /><path d="M5 10v10h14V10" /></>,
+  "/competitors": <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  "/posts": <><rect x="3" y="3" width="18" height="18" rx="4" /><path d="m10 8 6 4-6 4z" /></>,
+  "/knowledge": <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5" /></>,
+  "/activity": <path d="M3 12h4l3-8 4 16 3-8h4" />,
+};
+const LINKS = [["/", "Dashboard"], ["/competitors", "Competitors"], ["/posts", "Posts"], ["/knowledge", "Knowledge bank"],
+  ["/activity", "Activity"]] as const;
 
 export default function Nav() {
   const path = usePathname();
   if (path.startsWith("/login")) return null;
   return (
-    <nav className="top">
-      <span className="brand">Beesz engine</span>
-      {LINKS.map(([href, label]) => (
-        <Link key={href} href={href} className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>{label}</Link>
-      ))}
-      <form action={logout} style={{ marginLeft: "auto" }}><button className="ghost" type="submit">Log out</button></form>
-    </nav>
+    <aside className="side">
+      <Link href="/" className="logo" aria-label="Beesz content engine home">
+        <img src="/logo.svg" alt="beesz" />
+        <span>content engine</span>
+      </Link>
+      <nav>
+        {LINKS.map(([href, label]) => {
+          const on = href === "/" ? path === "/" : path.startsWith(href);
+          return (
+            <Link key={href} href={href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[href]}</svg>
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <form action={logout} className="out"><button className="ghost" type="submit">Log out</button></form>
+    </aside>
   );
 }

@@ -16,15 +16,14 @@ export default async function Dashboard() {
   const views = delta(d.viewsWeek, d.viewsPrevWeek);
   return (
     <main>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <div>
-            <div className="muted small">Goal: one Reel at 100k views</div>
-            <div style={{ fontSize: 30, fontWeight: 700 }}>{n(best)} <span className="muted" style={{ fontSize: 15, fontWeight: 400 }}>best so far · {(best / GOAL * 100).toFixed(1)}%</span></div>
-          </div>
-          {d.best ? <div className="muted small" style={{ maxWidth: 420 }}>“{d.best.hook}” · @{HANDLE[d.best.account_id] || ""}</div> : null}
-        </div>
-        <div className="progress"><span style={{ width: `${Math.min(100, best / GOAL * 100)}%` }} /></div>
+      <h1>Dashboard</h1>
+      <p className="muted">How the five pages are growing and what the engine did today.</p>
+      <div className="card hero">
+        <div className="eyebrow">Goal · one Reel at 100k views</div>
+        <div className="big">{n(best)}<small>best so far · {(best / GOAL * 100).toFixed(1)}%</small></div>
+        {d.best ? <p className="quote">“{d.best.hook}” · @{HANDLE[d.best.account_id] || ""}</p> : null}
+        <div className="progress" role="progressbar" aria-valuenow={Math.round(best / GOAL * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <span style={{ width: `${Math.min(100, best / GOAL * 100)}%` }} /></div>
       </div>
 
       <div className="grid tiles">
