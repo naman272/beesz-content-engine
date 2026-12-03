@@ -146,6 +146,18 @@ def clean_media() -> None:
         db.update("posts", {"id": f"eq.{p['id']}"}, {"media_keys": None})
 
 
+def clean_uploads(days: int = 30) -> None:
+    """Website uploads (files, footage) and posts built in the post creator are kept for 30 days."""
+    from engine.config import env
+    client, bucket = storage._client(), env("R2_BUCKET")
+    cutoff = now() - timedelta(days=days)
+    for prefix in ("uploads/", "studio/"):
+        for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+            for o in page.get("Contents", []):
+                if o["LastModified"] < cutoff:
+                    client.delete_object(Bucket=bucket, Key=o["Key"])
+
+
 def step(name: str, fn, problems: list[str], default=None):
     """Runs one nightly step; a failure is reported instead of stopping the other steps."""
     try:
@@ -169,6 +181,7 @@ def main() -> None:
     if token_problems:
         report += "\n⚠️ Token refresh failed:\n" + "\n".join(token_problems)
     step("media cleanup", clean_media, problems)
+    step("upload cleanup", clean_uploads, problems)
     if problems:
         report += "\n⚠️ Nightly steps with errors (others still ran):\n" + "\n".join(problems)
     print(report)
