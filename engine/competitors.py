@@ -268,10 +268,15 @@ def _post_task(reel: dict) -> str:
     return f"""Remake this competitor Reel for our account as 1 {content.FORMAT_LABELS['reaction']}.
 Our team watched it and wrote what to copy; follow their notes exactly, they come first.
 
-TEAM NOTES
+TEAM NOTES ON THIS REEL
 - What it's about: {reel.get('about') or '(not given)'}
-- Why it worked: {reel.get('what_worked') or '(not given)'}
+- What worked: {reel.get('what_worked') or '(not given)'}
+- What didn't work (avoid this): {reel.get('what_didnt_work') or '(not given)'}
 - What to copy exactly: {reel.get('what_to_copy') or '(not given)'}
+
+TEAM NOTES ON THE CREATOR
+- Patterns that win: {reel.get('_wins') or '(not given)'}
+- Patterns that flop (avoid): {reel.get('_flops') or '(not given)'}
 
 THE ORIGINAL (@{reel['handle']}, {reel.get('views') or 0:,} views)
 Caption: {(reel.get('caption') or '(none)')[:2500]}
@@ -325,10 +330,12 @@ def build(reel: dict) -> list[str]:
         media = _fresh_media(reel)
         video = download(media["media_url"], Path(tmp) / "v.mp4") if media.get("media_url") else None
         transcript = transcribe(video) if video else ""
-    reel = dict(reel, transcript=transcript)
+    summary = db.select("creators", {"handle": f"eq.{reel['handle']}"}, columns="wins,flops", limit=1)
+    reel = dict(reel, transcript=transcript, _wins=(summary or [{}])[0].get("wins"),
+                _flops=(summary or [{}])[0].get("flops"))
     db.update("competitor_reels", {"id": f"eq.{reel['id']}"}, {"transcript": transcript})
     source = "\n".join(filter(None, [reel.get("caption"), transcript, reel.get("about"), reel.get("what_worked"),
-                                     reel.get("what_to_copy")]))
+                                     reel.get("what_didnt_work"), reel.get("what_to_copy")]))
     post_ids = []
     for account_id in reel["account_ids"]:
         account = accounts[account_id]

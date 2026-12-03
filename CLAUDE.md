@@ -102,8 +102,9 @@ acc5 foundr_world (Storyteller, real company stories only). Profiles in `config/
   `discover_new()` exists but isn't scheduled. Each creator's 10 most-viewed Reels (from their last ~100 posts) refresh daily via Instagram
   Business Discovery (graph.facebook.com, `FB_PAGE_TOKEN` + `FB_IG_USER_ID`: page "Founder world" linked to @foundr.world,
   Meta app "beesz shadow posting"). Covers are copied to R2 `competitors/` (Instagram links expire).
-- The TEAM reviews Reels manually (owner's choice: only a human can tell what a Reel is about), writes about / why it worked /
-  what to copy and picks accounts. The Scheduler `competitors` task (hourly) then downloads the video when Instagram gives
+- The TEAM analyses every Reel by hand (owner's choice: no AI analysis) on the creator's page: about / what worked / what
+  didn't work / what to copy (saved whether or not it's copied), plus a per-creator summary (patterns that win / flop,
+  supabase/007). They click Recreate on the ones worth copying and pick accounts. The Scheduler `competitors` task (hourly) then downloads the video when Instagram gives
   it (not for licensed-music Reels), transcribes it (faster-whisper, local), writes our reaction Reel from the team notes,
   checks it, and gives it that account's next planned slot (the planned post there is dropped), `kind: copy`. Copies are
   allowed mid-week (owner's exception to Sunday-only planning). Own words always; never their footage or caption.

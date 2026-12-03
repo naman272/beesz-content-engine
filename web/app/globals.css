@@ -101,3 +101,7 @@ button:disabled { opacity: .5; cursor: default; }
 label.check { display: inline-flex; gap: 6px; align-items: center; margin: 0 10px 0 0; color: var(--text); }
 label.check input { width: auto; }
 @media (max-width: 560px) { .reel { grid-template-columns: 84px minmax(0, 1fr); } }
+.analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 12px; margin-top: 8px; }
+.analysis > .row { grid-column: 1 / -1; margin-top: 8px; }
+.recreate { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.recreate summary { font-size: 14px; color: var(--text); }

@@ -175,27 +175,35 @@ export async function winners(): Promise<Winner[]> {
 }
 
 export type Creator = { handle: string; name: string | null; followers: number | null; why: string | null; added_by: string;
-  status: string; error: string | null; last_checked: string | null; created_at: string };
+  status: string; error: string | null; last_checked: string | null; created_at: string; wins: string | null;
+  flops: string | null; summary_by: string | null; summary_at: string | null };
 export type CompetitorReel = { id: string; handle: string; permalink: string; caption: string | null; views: number | null;
   likes: number | null; comments: number | null; median_views: number | null; ratio: number | null; posted_at: string | null;
-  thumb_url: string | null; status: string; about: string | null; what_worked: string | null; what_to_copy: string | null;
-  account_ids: string[]; marked_by: string | null; marked_at: string | null; post_ids: string[]; error: string | null };
+  thumb_url: string | null; status: string; about: string | null; what_worked: string | null; what_didnt_work: string | null;
+  what_to_copy: string | null; analysed_by: string | null; analysed_at: string | null; account_ids: string[];
+  marked_by: string | null; marked_at: string | null; post_ids: string[]; error: string | null; updated_at: string };
 
-const REEL_STATUSES: Record<string, string[]> = { review: ["new"], copying: ["copy", "building"], built: ["built"],
-  skipped: ["skipped"], failed: ["failed"] };
-
-export async function competitors(view: string, handle?: string) {
-  const { data: creators, error } = await db.from("creators").select("*").order("followers", { ascending: false, nullsFirst: false });
-  if (error) return { missing: true, creators: [] as Creator[], reels: [] as CompetitorReel[], counts: {} as Record<string, number> };
-  const { data: all } = await db.from("competitor_reels").select("status").limit(5000);
-  const counts: Record<string, number> = {};
-  for (const [k, list] of Object.entries(REEL_STATUSES)) counts[k] = (all || []).filter((r) => list.includes(r.status)).length;
-  let reels: CompetitorReel[] = [];
-  if (view !== "creators") {
-    let q = db.from("competitor_reels").select("*").in("status", REEL_STATUSES[view] || ["new"])
-      .order(view === "review" ? "views" : "updated_at", { ascending: false }).limit(200);
-    if (handle) q = q.eq("handle", handle);
-    reels = ((await q).data || []) as CompetitorReel[];
+/** Creators with how far the team's analysis has got, plus the Reels being recreated. */
+export async function competitorOverview() {
+  const { data: creators, error } = await db.from("creators").select("*").neq("status", "removed")
+    .order("created_at", { ascending: true });
+  if (error) return { missing: true, creators: [], queue: [] as CompetitorReel[] };
+  const { data: reels } = await db.from("competitor_reels").select("handle,analysed_at").limit(5000);
+  const stats: Record<string, { reels: number; analysed: number }> = {};
+  for (const r of reels || []) {
+    const s = (stats[r.handle] ||= { reels: 0, analysed: 0 });
+    s.reels += 1;
+    if (r.analysed_at) s.analysed += 1;
   }
-  return { missing: false, creators: (creators || []) as Creator[], reels, counts };
+  const { data: queue } = await db.from("competitor_reels").select("*").in("status", ["copy", "building", "built", "failed"])
+    .order("updated_at", { ascending: false }).limit(30);
+  return { missing: false, queue: (queue || []) as CompetitorReel[],
+    creators: ((creators || []) as Creator[]).map((c) => ({ ...c, ...(stats[c.handle] || { reels: 0, analysed: 0 }) })) };
+}
+
+export async function creatorDetail(handle: string) {
+  const { data } = await db.from("creators").select("*").eq("handle", handle).limit(1);
+  const { data: reels } = await db.from("competitor_reels").select("*").eq("handle", handle)
+    .order("views", { ascending: false, nullsFirst: false }).limit(50);
+  return { creator: (data?.[0] || null) as Creator | null, reels: (reels || []) as CompetitorReel[] };
 }
